@@ -6,6 +6,7 @@ import * as auth from "./pages-auth.js";
 import * as campagnes from "./pages-campagnes.js";
 import * as admin from "./pages-admin.js";
 import * as fiche from "./pages-fiche.js";
+import * as catalogue from "./pages-catalogue.js";
 
 
 // Pages accessibles sans être connecté.
@@ -83,6 +84,7 @@ async function router() {
       case undefined: return await campagnes.pageAccueil();
       case "campagne": return await campagnes.pageCampagne(params[0]);
       case "fiche": return await fiche.pageFiche(params[0]);
+      case "catalogue": return await catalogue.pageCatalogue();
       case "compte": return auth.pageCompte();
       case "admin":
         if (!etat.profil.is_admin) return naviguer("/");

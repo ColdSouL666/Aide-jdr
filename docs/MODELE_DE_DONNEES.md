@@ -27,11 +27,19 @@ modifications simultanées).
   (contrôlé par le déclencheur `characters_before_write`, qui interdit aussi de changer de campagne).
 - Suppression : admin et meneur ; le joueur peut seulement archiver.
 
+## V3 (en place) – Inventaire et catalogue
+
+- `item_catalog` : objets par système (`name`, `category`, `period` facultative, `description`,
+  `stats` jsonb pour les armes, `price` indicatif, `status` `valide`/`propose`/`refuse`, `proposed_by`).
+  Lecture des objets validés par tous ; l'admin gère tout ; un meneur peut proposer (statut forcé à
+  `propose` par le déclencheur), l'admin valide ou refuse.
+- `character_items` : objets d'une fiche (`catalog_item_id` ou objet libre `custom_*`, `quantity`, `note`,
+  `status` `valide`/`en_attente`). Mêmes droits que la fiche. Un objet libre ajouté par un joueur est
+  `en_attente` jusqu'à validation par le meneur ; s'il le modifie ensuite, il repasse en attente.
+- Catalogue de départ : 40 objets années 1920 (fin de `03_inventaire.sql`).
+
 ## Prévu pour la suite (non codé)
 
-- **V3 – Inventaire** : `item_catalog` (géré par l'admin, par système) et `character_items`
-  (`character_id`, `catalog_item_id` nullable, `custom_name`/`custom_description` pour les objets libres
-  ajoutés par le meneur, `quantity`).
 - **V4 – Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
   meneur, pour ne pas exposer de clé d'API dans le site.
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.

@@ -373,6 +373,54 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
   .fiche-cthulhu { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* --- Inventaire ------------------------------------------------------ */
+.inventaire { list-style: none; margin: 0 0 14px; padding: 0; }
+.objet {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px;
+  padding: 8px 4px; border-bottom: 1px dotted var(--trait);
+}
+.objet-titre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; flex: 1 1 260px; }
+.objet-titre strong { font-family: var(--police-titre); font-weight: normal; font-size: 1.05rem; }
+.objet-desc { flex-basis: 100%; color: var(--encre-douce); }
+.objet-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qte { flex-direction: row; align-items: center; gap: 4px; font-weight: normal; font-size: .85rem; color: var(--encre-douce); }
+.qte input { width: 4.2em; text-align: center; }
+.objet-note { width: 12em; }
+.objet.en-attente { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0, 0, 0, .04) 8px 16px); }
+.objet.en-attente .objet-titre, .objet.en-attente .qte, .objet.en-attente .objet-note { opacity: .55; }
+.badge.attente { background: #a8741a; }
+.ajouts-inventaire { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; margin-bottom: 14px; }
+.ajout-objet { border: 1px dashed var(--trait); padding: 10px 12px; }
+.ajout-objet h3 { margin-top: 0; }
+.ajout-objet summary { cursor: pointer; font-family: var(--police-titre); }
+.ajout-objet .formulaire { margin-top: 10px; gap: 10px; }
+.champ-qte { max-width: 6em; }
+.ajout-objet .en-ligne > input[name=note] { flex: 1 1 140px; }
+.arme-inventaire td { background: rgba(0, 0, 0, .03); }
+.valeur-fixe { display: inline-block; padding: 6px 8px; }
+.bloc-attente { border: 2px dashed #a8741a; padding: 4px 12px 8px; margin: 18px 0; }
+.bloc-attente h2 { border: 0; }
+
+/* --- Catalogue -------------------------------------------------------- */
+.filtres-catalogue { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; margin: 12px 0; }
+.filtres-catalogue input { flex: 2 1 240px; }
+.filtres-catalogue select { flex: 1 1 160px; width: auto; }
+.grille-objets { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.fiche-objet { background: var(--papier); border: 1px solid var(--trait); padding: 10px 12px; box-shadow: var(--ombre); }
+.fiche-objet p { margin: 6px 0 0; font-size: .92rem; }
+.fiche-objet-tete { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.fiche-objet-tete strong { font-family: var(--police-titre); font-weight: normal; font-size: 1.1rem; }
+.prix { margin-left: auto; color: var(--encre-douce); font-size: .9rem; }
+.stats-arme { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.stats-arme em { color: var(--encre-douce); font-style: normal; font-size: .8rem; }
+.actions-objet { display: flex; gap: 6px; }
+.actions-objet .danger-leger { margin-top: 0; }
+.catalogue > .carte { margin: 14px 0; }
+body[data-theme="dossier"] .catalogue > h1, body[data-theme="dossier"] .catalogue > h2,
+body[data-theme="dossier"] .catalogue > .discret { color: #f3e7c9; }
+body[data-theme="dossier"] .catalogue > h2 { border-color: #c9b48a; }
+body[data-theme="dossier"] .fiche-objet { background: var(--papier); }
+
 /* --- Téléphone -------------------------------------------------------- */
 @media (max-width: 600px) {
   .contenu { padding: 16px 12px 40px; }
@@ -391,6 +439,8 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
   .caracs { grid-template-columns: repeat(2, 1fr); }
   .derives { grid-template-columns: repeat(2, 1fr); }
   .boutons-fiche { margin-left: 0; }
+  .ajouts-inventaire { grid-template-columns: minmax(0, 1fr); }
+  .objet-note { width: auto; flex: 1 1 120px; }
   .competence { grid-template-columns: 22px minmax(0, 1fr) 3.8em 2em auto; }
   .table-armes td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--encre-douce); }
   .table-armes input { min-width: 0; }

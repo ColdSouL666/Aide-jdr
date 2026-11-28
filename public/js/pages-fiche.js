@@ -3,6 +3,7 @@ import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
+import * as inv from "./inventaire.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -35,6 +36,10 @@ export async function pageFiche(id) {
   const monRole = membres.find((m) => m.user_id === moi.id)?.role;
   const peutGerer = moi.is_admin || monRole === "meneur";
   const peutModifier = peutGerer || fiche.owner_id === moi.id;
+
+  // Inventaire (enregistré à chaque action, indépendamment du bouton « Enregistrer »).
+  let objets = await inv.chargerInventaire(id);
+  const catalogue = peutModifier ? await inv.chargerCatalogue(fiche.system_id) : [];
 
   // État local de la fiche, modifié pendant la saisie puis enregistré d'un coup.
   const local = {
@@ -86,7 +91,10 @@ export async function pageFiche(id) {
     <article class="dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
       <div id="corps-fiche">${systeme
-        ? systeme.afficher(local.data, peutModifier)
+        ? systeme.afficher(local.data, peutModifier, {
+            armesInventaire: inv.armesInventaire(objets),
+            inventaireHtml: inv.afficherInventaire(objets, catalogue, { peutModifier, estMeneur: peutGerer }),
+          })
         : `<p class="vide">Ce système de jeu n'est pas encore pris en charge par le site.</p>`}</div>
       <p class="message" id="msg" hidden></p>
     </article>
@@ -148,6 +156,11 @@ export async function pageFiche(id) {
     }));
 
     systeme?.brancherActions(racine, local.data, () => { marquerModifie(); afficherTout(); });
+
+    inv.brancherInventaire(racine, {
+      characterId: id, catalogue,
+      recharger: async () => { objets = await inv.chargerInventaire(id); afficherTout(); },
+    });
 
     document.getElementById("archiver")?.addEventListener("click", () => {
       local.status = local.status === "archive" ? "actif" : "archive";

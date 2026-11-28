@@ -245,7 +245,7 @@ function blocCompetences(d, ed) {
   </section>`;
 }
 
-function blocArmes(d, ed) {
+function blocArmes(d, ed, armesInv = []) {
   const cols = [["nom", "Arme"], ["competence", "Compétence"], ["degats", "Dégâts"], ["portee", "Portée"],
     ["attaques", "Att./round"], ["munitions", "Munitions"], ["panne", "Panne"]];
   return `
@@ -256,9 +256,13 @@ function blocArmes(d, ed) {
       <tbody>${d.armes.map((a, i) => `<tr>${cols.map(([k, t]) =>
         `<td data-label="${t}">${champ(`armes.${i}.${k}`, a[k], ed, `aria-label="${t}"`)}</td>`).join("")}
         ${ed ? `<td><button type="button" class="petit retirer-ligne" data-retirer-arme="${i}" aria-label="Retirer l'arme">✕</button></td>` : ""}</tr>`).join("")}
+      ${armesInv.map((a) => `<tr class="arme-inventaire">${cols.map(([k, t]) =>
+        `<td data-label="${t}"><span class="valeur-fixe">${esc(a[k] ?? "")}</span>${k === "nom" ? ` <small class="discret">(inventaire)</small>` : ""}</td>`).join("")}
+        ${ed ? "<td></td>" : ""}</tr>`).join("")}
       </tbody>
     </table></div>
     ${ed ? `<button type="button" class="secondaire" id="ajout-arme">+ Ajouter une arme</button>` : ""}
+    ${armesInv.length ? `<p class="aide">Les armes marquées « inventaire » se gèrent dans la section Équipement.</p>` : ""}
   </section>`;
 }
 
@@ -272,18 +276,26 @@ function blocHistoire(d, ed) {
   </section>`;
 }
 
-function blocInventaire(d, ed) {
+export const NIVEAUX_DE_VIE = ["Sans le sou", "Pauvre", "Modeste", "Aisé", "Riche", "Très riche"];
+
+function blocInventaire(d, ed, inventaireHtml) {
   const a = d.argent;
+  const niveaux = NIVEAUX_DE_VIE.includes(a.niveau_de_vie) || !a.niveau_de_vie
+    ? NIVEAUX_DE_VIE : [a.niveau_de_vie, ...NIVEAUX_DE_VIE];
   return `
   <section class="bloc bloc-inventaire">
     <h2>Équipement et possessions</h2>
-    <label class="champ-fiche">Inventaire ${zoneTexte("equipement", d.equipement, ed, 6)}</label>
-    <p class="aide">Le catalogue d'objets arrivera dans une prochaine version ; en attendant, note l'équipement ici.</p>
-    <h3>Argent</h3>
+    ${inventaireHtml ?? ""}
+    <label class="champ-fiche">Autres notes d'équipement ${zoneTexte("equipement", d.equipement, ed, 3)}</label>
+    <h3>Argent et biens</h3>
     <div class="grille-champs">
-      <label class="champ-fiche">Niveau de vie ${champ("argent.niveau_de_vie", a.niveau_de_vie, ed)}</label>
-      <label class="champ-fiche">Espèces ${champ("argent.especes", a.especes, ed)}</label>
-      <label class="champ-fiche">Capital ${champ("argent.capital", a.capital, ed)}</label>
+      <label class="champ-fiche">Niveau de vie
+        <select ${attrs("argent.niveau_de_vie", ed)}>
+          <option value="">—</option>
+          ${niveaux.map((nv) => `<option ${nv === a.niveau_de_vie ? "selected" : ""}>${esc(nv)}</option>`).join("")}
+        </select></label>
+      <label class="champ-fiche">Argent sur soi ${champ("argent.especes", a.especes, ed, 'placeholder="ex. une vingtaine de dollars"')}</label>
+      <label class="champ-fiche">Biens et capital ${champ("argent.capital", a.capital, ed, 'placeholder="ex. maison à Arkham, compte en banque"')}</label>
     </div>
   </section>`;
 }
@@ -306,7 +318,8 @@ export function completer(data) {
   return d;
 }
 
-export function afficher(d, ed) {
+// extra : { inventaireHtml, armesInventaire } fournis par la page fiche.
+export function afficher(d, ed, extra = {}) {
   return `
   <div class="fiche-cthulhu">
     <div class="colonne-gauche">
@@ -318,9 +331,9 @@ export function afficher(d, ed) {
       ${blocCompetences(d, ed)}
     </div>
     <div class="pleine-largeur">
-      ${blocArmes(d, ed)}
+      ${blocArmes(d, ed, extra.armesInventaire)}
       ${blocHistoire(d, ed)}
-      ${blocInventaire(d, ed)}
+      ${blocInventaire(d, ed, extra.inventaireHtml)}
       ${blocNotes(d, ed)}
     </div>
   </div>`;

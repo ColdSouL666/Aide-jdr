@@ -96,6 +96,10 @@ export async function pageCampagne(id) {
   const fiches = verifier(await sb.from("characters")
     .select("id, name, owner_id, is_public, status, occupation:data->identite->>occupation")
     .eq("campaign_id", id).order("name"));
+  // Objets libres ajoutés par des joueurs, en attente de validation (meneur / admin).
+  const enAttente = peutGererJoueurs ? verifier(await sb.from("character_items")
+    .select("id, custom_name, custom_description, quantity, fiche:characters!inner(id, name, campaign_id)")
+    .eq("status", "en_attente").eq("fiche.campaign_id", id)) : [];
   const pseudo = (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username;
 
   // Comptes qu'on peut ajouter : actifs et pas déjà dans la campagne.
@@ -146,6 +150,19 @@ export async function pageCampagne(id) {
       </form>
       ${!moi.is_admin ? `<p class="discret">Tu peux ajouter les personnes qui ont déjà un compte. Pour inviter quelqu'un de nouveau, demande un code à l'admin.</p>` : ""}` : ""}
 
+    ${enAttente.length ? `
+      <div class="bloc-attente">
+        <h2>Objets à valider (${enAttente.length})</h2>
+        <ul class="liste">${enAttente.map((o) => `
+          <li><span><strong>${esc(o.custom_name)}</strong>${o.quantity > 1 ? ` ×${o.quantity}` : ""}
+            <small class="discret">pour <a href="#/fiche/${esc(o.fiche.id)}">${esc(o.fiche.name)}</a></small>
+            ${o.custom_description ? `<br><small>${esc(o.custom_description)}</small>` : ""}</span>
+            <span class="en-ligne">
+              <button type="button" class="petit principal" data-valider-objet="${esc(o.id)}">Valider</button>
+              <button type="button" class="petit danger-leger" data-refuser-objet="${esc(o.id)}">Refuser</button>
+            </span></li>`).join("")}</ul>
+      </div>` : ""}
+
     <h2>Personnages</h2>
     ${listePersonnages(fiches.filter((f) => f.status !== "archive"), pseudo, moi.id)}
     ${fiches.some((f) => f.status === "archive") ? `
@@ -184,6 +201,11 @@ export async function pageCampagne(id) {
     await recharger();
     return true;
   };
+
+  document.querySelectorAll("[data-valider-objet]").forEach((b) => b.addEventListener("click", () =>
+    agir(sb.from("character_items").update({ status: "valide" }).eq("id", b.dataset.validerObjet))));
+  document.querySelectorAll("[data-refuser-objet]").forEach((b) => b.addEventListener("click", () =>
+    agir(sb.from("character_items").delete().eq("id", b.dataset.refuserObjet))));
 
   document.getElementById("f-perso")?.addEventListener("submit", async (e) => {
     e.preventDefault();

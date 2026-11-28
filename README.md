@@ -18,4 +18,6 @@ Site privé pour gérer des campagnes de jeu de rôle entre amis (fiches de pers
 | `public/js/pages-campagnes.js` | Mes campagnes, page campagne |
 | `public/js/pages-admin.js` | Invitations, comptes, création de campagnes |
 | `public/js/pages-fiche.js` | Page fiche de personnage (commune à tous les systèmes) |
+| `public/js/inventaire.js` | Inventaire d'une fiche (catalogue + objets libres) |
+| `public/js/pages-catalogue.js` | Catalogue d'objets, propositions et validation |
 | `public/js/systemes/` | Un module par système de jeu (`cthulhu7.js`) + la liste `index.js` |
