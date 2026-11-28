@@ -85,6 +85,18 @@ export async function pageFiche(id) {
     </header>`;
   }
 
+  async function rechargerInventaire() {
+    objets = await inv.chargerInventaire(id);
+    afficherTout();
+    inv.rafraichirPanneau();
+  }
+
+  // Panneau d'ajout (catalogue + objet libre), par-dessus la fiche.
+  const ouvrirCatalogue = ({ texte = "", categorie = "" }) => inv.ouvrirPanneau({
+    catalogue, getItems: () => objets, characterId: id, estMeneur: peutGerer,
+    recharger: rechargerInventaire, texte, categorie,
+  });
+
   function afficherTout() {
     const y = window.scrollY;
     render(`
@@ -93,7 +105,7 @@ export async function pageFiche(id) {
       <div id="corps-fiche">${systeme
         ? systeme.afficher(local.data, peutModifier, {
             armesInventaire: inv.armesInventaire(objets),
-            inventaireHtml: inv.afficherInventaire(objets, catalogue, { peutModifier, estMeneur: peutGerer }),
+            inventaireHtml: inv.afficherInventaire(objets, { peutModifier, estMeneur: peutGerer }),
           })
         : `<p class="vide">Ce système de jeu n'est pas encore pris en charge par le site.</p>`}</div>
       <p class="message" id="msg" hidden></p>
@@ -157,10 +169,8 @@ export async function pageFiche(id) {
 
     systeme?.brancherActions(racine, local.data, () => { marquerModifie(); afficherTout(); });
 
-    inv.brancherInventaire(racine, {
-      characterId: id, catalogue,
-      recharger: async () => { objets = await inv.chargerInventaire(id); afficherTout(); },
-    });
+    inv.brancherInventaire(racine, { items: objets, recharger: rechargerInventaire, ouvrir: ouvrirCatalogue });
+    racine.querySelector("#ajout-arme")?.addEventListener("click", () => ouvrirCatalogue({ categorie: "Armes" }));
 
     document.getElementById("archiver")?.addEventListener("click", () => {
       local.status = local.status === "archive" ? "actif" : "archive";
@@ -189,7 +199,7 @@ export async function pageFiche(id) {
 
   // Évite de perdre des modifications en quittant la page.
   etat.nonEnregistre = () => modifie;
-  etat.nettoyage = () => { document.removeEventListener("keydown", raccourci); };
+  etat.nettoyage = () => { document.removeEventListener("keydown", raccourci); inv.fermerPanneau(); };
 
   afficherTout();
 }

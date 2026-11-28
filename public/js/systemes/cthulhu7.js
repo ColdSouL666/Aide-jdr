@@ -261,7 +261,10 @@ function blocArmes(d, ed, armesInv = []) {
         ${ed ? "<td></td>" : ""}</tr>`).join("")}
       </tbody>
     </table></div>
-    ${ed ? `<button type="button" class="secondaire" id="ajout-arme">+ Ajouter une arme</button>` : ""}
+    ${ed ? `<div class="en-ligne">
+      <button type="button" class="principal" id="ajout-arme">+ Ajouter une arme</button>
+      <button type="button" class="secondaire petit" id="ajout-ligne-arme" title="Ligne saisie à la main, hors inventaire (ex. mains nues)">+ Ligne manuelle</button>
+    </div>` : ""}
     ${armesInv.length ? `<p class="aide">Les armes marquées « inventaire » se gèrent dans la section Équipement.</p>` : ""}
   </section>`;
 }
@@ -365,7 +368,7 @@ export function brancherActions(racine, d, reafficher) {
     d.competences.push({ id: "perso_" + Date.now(), nom: "", base: 1, spec: null, valeur: null, coche: false });
     reafficher();
   });
-  racine.querySelector("#ajout-arme")?.addEventListener("click", () => {
+  racine.querySelector("#ajout-ligne-arme")?.addEventListener("click", () => {
     d.armes.push({ nom: "", competence: "", degats: "", portee: "", attaques: "1", munitions: "", panne: "" });
     reafficher();
   });
