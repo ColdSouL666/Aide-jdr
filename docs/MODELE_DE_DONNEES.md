@@ -14,13 +14,21 @@ Sécurité : toutes les tables ont la RLS activée. Fonctions d'aide `is_admin()
 `is_campaign_member(id)`, `is_campaign_gm(id)`. Les actions sensibles de l'admin passent par des
 fonctions `admin_*` qui revérifient `is_admin()`. Un compte désactivé ne voit plus rien.
 
+## V2 (en place) – Fiches
+
+Table `characters` : `campaign_id`, `owner_id` (vide = pas encore attribuée), `system_id` (copié de la
+campagne), `name`, `is_public` (faux par défaut), `status` (`actif` / `archive`), `data jsonb` dont la forme
+dépend du système (voir `public/js/systemes/cthulhu7.js`), `updated_at` (sert à détecter deux
+modifications simultanées).
+
+- Lecture : admin, meneur de la campagne, propriétaire encore membre, et tous les membres si `is_public`.
+- Création : admin et meneur (pour n'importe quel membre ou sans propriétaire) ; un joueur pour lui-même.
+- Modification : admin, meneur, propriétaire. Seuls l'admin et le meneur changent `owner_id`
+  (contrôlé par le déclencheur `characters_before_write`, qui interdit aussi de changer de campagne).
+- Suppression : admin et meneur ; le joueur peut seulement archiver.
+
 ## Prévu pour la suite (non codé)
 
-- **V2 – Fiches** : table `characters` (`id`, `campaign_id`, `owner_id` nullable pour une fiche créée
-  par le meneur puis attribuée, `system_id`, `name`, `description`, `data jsonb` dont la forme dépend
-  du système, `is_public` par défaut `false`). RLS : lecture par le propriétaire, le meneur de la
-  campagne, l'admin, et tous les membres si `is_public` ; écriture par le propriétaire, le meneur et l'admin.
-  Plusieurs personnages par joueur possibles.
 - **V3 – Inventaire** : `item_catalog` (géré par l'admin, par système) et `character_items`
   (`character_id`, `catalog_item_id` nullable, `custom_name`/`custom_description` pour les objets libres
   ajoutés par le meneur, `quantity`).

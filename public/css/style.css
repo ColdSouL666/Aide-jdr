@@ -19,13 +19,49 @@
   --rayon: 6px;
 }
 
-/* Ambiance « dossier papier » (L'Appel de Cthulhu) */
+/* Ambiance « dossier papier vieilli » (L'Appel de Cthulhu) */
 body[data-theme="dossier"] {
-  --fond: #e9dfc8;
-  --papier: #f8f1df;
-  --trait: #cdbf9f;
-  --accent: #6e2418;
+  --fond: #5b4a36;
+  --papier: #f3e7c9;
+  --encre: #2b2118;
+  --encre-douce: #6a5940;
+  --trait: #c9b48a;
+  --accent: #7c2516;
+  --police-texte: Georgia, "Times New Roman", serif;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 240, 200, .10), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .03) 0 2px, transparent 2px 6px),
+    linear-gradient(#5b4a36, #4a3b2b);
+  background-attachment: fixed;
 }
+body[data-theme="dossier"] .entete { background: #2f261c; border-color: #1f1912; }
+body[data-theme="dossier"] .entete .logo, body[data-theme="dossier"] .menu a.actif,
+body[data-theme="dossier"] .menu a:hover { color: #f3e7c9; }
+body[data-theme="dossier"] .menu a { color: #c9b48a; }
+body[data-theme="dossier"] .menu a.actif, body[data-theme="dossier"] .menu a:hover { background: #4a3b2b; }
+body[data-theme="dossier"] .carte,
+body[data-theme="dossier"] .dossier-fiche {
+  /* Papier jauni : taches et bords assombris, sans image */
+  background:
+    radial-gradient(circle at 85% 12%, rgba(150, 110, 50, .13) 0 40px, transparent 90px),
+    radial-gradient(circle at 10% 80%, rgba(140, 100, 40, .10) 0 60px, transparent 140px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(120, 85, 35, .22) 100%),
+    var(--papier);
+  border-color: #b89c6a;
+  box-shadow: 0 2px 0 #d9c6a0, 0 4px 0 #cbb68c, 0 10px 30px rgba(0, 0, 0, .35);
+}
+body[data-theme="dossier"] h2, body[data-theme="dossier"] h3,
+body[data-theme="dossier"] .champ-fiche, body[data-theme="dossier"] .carac-nom,
+body[data-theme="dossier"] .jauge-nom, body[data-theme="dossier"] th {
+  font-family: var(--police-titre);
+  font-weight: normal;
+}
+body[data-theme="dossier"] input, body[data-theme="dossier"] select, body[data-theme="dossier"] textarea {
+  background: rgba(255, 252, 240, .55);
+  border-color: #c3ad7f;
+  font-family: var(--police-titre);
+}
+body[data-theme="dossier"] .fil a { color: var(--accent); }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -225,6 +261,118 @@ tr.inactif td { color: var(--encre-douce); }
 .zone-admin summary { cursor: pointer; color: var(--encre-douce); }
 .zone-admin .formulaire { margin-top: 12px; }
 
+/* --- Fiche de personnage --------------------------------------------- */
+.contenu:has(.dossier-fiche) { max-width: 1200px; }
+.dossier-fiche {
+  position: relative;
+  background: var(--papier);
+  border: 1px solid var(--trait);
+  border-radius: 2px var(--rayon) var(--rayon) var(--rayon);
+  padding: 28px 32px 32px;
+  margin-top: 18px;
+}
+.dossier-fiche::before {                     /* onglet du dossier */
+  content: "";
+  position: absolute; top: -18px; left: -1px;
+  width: 180px; height: 18px;
+  background: inherit; border: 1px solid #b89c6a; border-bottom: 0;
+  border-radius: 6px 10px 0 0;
+}
+.dossier-entete { border-bottom: 2px solid var(--encre); padding-bottom: 14px; margin-bottom: 18px; }
+.tampons { display: flex; gap: 12px; flex-wrap: wrap; }
+.tampon-archive { color: #333; border-color: #333; transform: rotate(3deg); }
+.nom-personnage {
+  font-family: var(--police-titre); font-size: 2rem; line-height: 1.2;
+  margin: 6px 0 4px; padding: 2px 4px; width: 100%;
+  border: 0; border-bottom: 1px dashed transparent; background: transparent !important;
+}
+input.nom-personnage:hover, input.nom-personnage:focus { border-bottom-color: var(--trait); outline: none; }
+.sous-titre { margin: 0 0 10px; color: var(--encre-douce); }
+.reglages-fiche { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; font-size: .95rem; }
+.en-ligne-label { flex-direction: row; align-items: center; gap: 8px; font-weight: normal; }
+.en-ligne-label select { width: auto; padding: 6px 8px; }
+.boutons-fiche { display: flex; gap: 8px; margin-left: auto; }
+.boutons-fiche .danger-leger { margin-top: 0; }
+.est-archive .fiche-cthulhu { filter: grayscale(.6); opacity: .85; }
+
+.fiche-cthulhu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; }
+.pleine-largeur { grid-column: 1 / -1; }
+.bloc { margin-bottom: 18px; }
+.bloc h2 { margin-top: 6px; border-bottom: 1px solid var(--encre); }
+.bloc h3 { font-size: 1.05rem; margin: 14px 0 6px; }
+.aide { font-size: .85rem; color: var(--encre-douce); margin: 0 0 8px; }
+.champ-fiche { font-size: .85rem; letter-spacing: .02em; text-transform: uppercase; color: var(--encre-douce); gap: 2px; }
+.champ-fiche input, .champ-fiche textarea { text-transform: none; letter-spacing: 0; font-size: 1rem; color: var(--encre); }
+.grille-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px 14px; }
+.grille-histoire { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 18px; }
+.dossier-fiche input, .dossier-fiche select, .dossier-fiche textarea { padding: 6px 8px; }
+.dossier-fiche input:disabled, .dossier-fiche textarea:disabled, .dossier-fiche select:disabled {
+  background: transparent; border-color: transparent; border-bottom: 1px dotted var(--trait);
+  color: var(--encre); opacity: 1; -webkit-text-fill-color: var(--encre);
+}
+input[type=number] { -moz-appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button { opacity: .4; }
+
+.caracs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.carac {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px;
+  border: 1px solid var(--trait); padding: 6px 8px; background: rgba(255, 255, 255, .18);
+}
+.carac-nom { font-size: 1.05rem; min-width: 3.2em; }
+.carac input { text-align: center; font-size: 1.15rem; }
+.carac-div, .competence-div { display: grid; font-size: .78rem; text-align: center; color: var(--encre-douce); line-height: 1.25; }
+.carac-div span:first-child, .competence-div span:first-child { border-bottom: 1px solid var(--trait); }
+
+.jauges { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.jauge { border: 1px solid var(--trait); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; background: rgba(255, 255, 255, .18); }
+.jauge-valeurs { display: flex; align-items: center; gap: 8px; }
+.jauge-valeurs input { width: 5em; text-align: center; font-size: 1.15rem; }
+.jauge-max { font-family: var(--police-titre); font-size: 1.15rem; white-space: nowrap; }
+.derives { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.derives div { border: 1px dashed var(--trait); padding: 6px; text-align: center; }
+.derives dt { font-size: .75rem; text-transform: uppercase; color: var(--encre-douce); }
+.derives dd { margin: 0; font-family: var(--police-titre); font-size: 1.2rem; min-height: 1.4em; }
+.etats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.case input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.competences { list-style: none; margin: 0; padding: 0; columns: 1; }
+.competence {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr) 4.2em 2.2em auto; align-items: center; gap: 6px;
+  padding: 3px 0; border-bottom: 1px dotted var(--trait); break-inside: avoid;
+}
+.competence .coche { width: 18px; height: 18px; accent-color: var(--accent); }
+.competence-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
+.competence-nom .spec { width: 9em; padding: 2px 6px; font-size: .9rem; }
+.competence-nom .nom-perso { width: 12em; padding: 2px 6px; }
+.competence .base { color: var(--encre-douce); font-size: .78rem; }
+.competence .valeur { text-align: center; padding: 4px; }
+.competence.amelioree .competence-nom { font-weight: 600; }
+.retirer-ligne { padding: 2px 8px; border-color: var(--trait); color: var(--encre-douce); }
+
+.table-armes td { padding: 4px; }
+.table-armes input { min-width: 70px; }
+.table-armes td:first-child input { min-width: 140px; }
+
+.barre-enregistrer {
+  position: sticky; bottom: 0; z-index: 5;
+  display: flex; justify-content: flex-end; align-items: center; gap: 14px;
+  margin: 16px -16px 0; padding: 10px 16px;
+  background: rgba(47, 38, 28, .95); color: #f3e7c9;
+}
+.barre-enregistrer .discret { color: #c9b48a; }
+.barre-enregistrer .attention { color: #ffd38a; }
+.barre-enregistrer .succes-texte { color: #b9e3b0; }
+
+.liste-persos .perso-lien { font-family: var(--police-titre); font-size: 1.1rem; }
+.perso-infos { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .9rem; }
+.archives { margin: 8px 0; }
+.archives summary { cursor: pointer; color: var(--encre-douce); }
+#f-perso { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  .fiche-cthulhu { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* --- Téléphone -------------------------------------------------------- */
 @media (max-width: 600px) {
   .contenu { padding: 16px 12px 40px; }
@@ -238,4 +386,18 @@ tr.inactif td { color: var(--encre-douce); }
   thead { display: none; }
   tr { border-bottom: 1px solid var(--trait); padding: 6px 0; }
   td { border: 0; padding: 3px 0; }
+  .dossier-fiche { padding: 20px 14px 24px; }
+  .nom-personnage { font-size: 1.5rem; }
+  .caracs { grid-template-columns: repeat(2, 1fr); }
+  .derives { grid-template-columns: repeat(2, 1fr); }
+  .boutons-fiche { margin-left: 0; }
+  .competence { grid-template-columns: 22px minmax(0, 1fr) 3.8em 2em auto; }
+  .table-armes td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--encre-douce); }
+  .table-armes input { min-width: 0; }
+  .table-armes tr { border: 1px solid var(--trait); padding: 6px 8px; margin-bottom: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+  .table-armes td:first-child { grid-column: 1 / -1; }
+  .barre-enregistrer { margin: 12px -12px 0; }
 }
+
+html:has(body[data-theme="dossier"]) { background: #4a3b2b; }

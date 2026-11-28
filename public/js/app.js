@@ -5,6 +5,7 @@ import { etat, naviguer } from "./state.js";
 import * as auth from "./pages-auth.js";
 import * as campagnes from "./pages-campagnes.js";
 import * as admin from "./pages-admin.js";
+import * as fiche from "./pages-fiche.js";
 
 
 // Pages accessibles sans être connecté.
@@ -39,7 +40,23 @@ function majEntete() {
 }
 
 // Choisit la page à afficher selon l'adresse (#/...).
+let hashPrecedent = location.hash;
+
+// Demande confirmation avant de quitter une page avec des modifications non enregistrées.
+function quitterAutorise() {
+  if (!etat.nonEnregistre?.()) return true;
+  return window.confirm("Des modifications ne sont pas enregistrées. Quitter quand même ?");
+}
+
 async function router() {
+  if (location.hash !== hashPrecedent && !quitterAutorise()) {
+    history.replaceState(null, "", hashPrecedent || "#/");
+    return;
+  }
+  hashPrecedent = location.hash;
+  etat.nettoyage?.();
+  etat.nonEnregistre = null;
+  etat.nettoyage = null;
   const brut = location.hash.replace(/^#\/?/, "");
   if (/(access_token|error)=/.test(brut)) return; // retour de lien e-mail en cours de traitement
   const [page, ...params] = brut.split("/").filter(Boolean);
@@ -47,7 +64,7 @@ async function router() {
 
   document.querySelectorAll("[data-nav]").forEach((a) => {
     a.classList.toggle("actif", a.dataset.nav === (page || "accueil") ||
-      (page === "campagne" && a.dataset.nav === "accueil"));
+      ((page === "campagne" || page === "fiche") && a.dataset.nav === "accueil"));
   });
 
   if (etat.recuperation && etat.session) return auth.pageNouveauMotDePasse();
@@ -65,6 +82,7 @@ async function router() {
     switch (page) {
       case undefined: return await campagnes.pageAccueil();
       case "campagne": return await campagnes.pageCampagne(params[0]);
+      case "fiche": return await fiche.pageFiche(params[0]);
       case "compte": return auth.pageCompte();
       case "admin":
         if (!etat.profil.is_admin) return naviguer("/");
@@ -100,6 +118,9 @@ async function demarrer() {
     history.replaceState(null, "", location.pathname + (etat.recuperation ? "#/nouveau-mot-de-passe" : "#/"));
   }
   window.addEventListener("hashchange", router);
+  window.addEventListener("beforeunload", (e) => {
+    if (etat.nonEnregistre?.()) { e.preventDefault(); e.returnValue = ""; }
+  });
   router();
 }
 
