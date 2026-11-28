@@ -1,0 +1,241 @@
+/* =====================================================================
+   Aide JdR — styles
+   Apparence sobre (papier) avec une touche « machine à écrire ».
+   Chaque système de jeu peut avoir son ambiance : body[data-theme="..."]
+   ===================================================================== */
+
+:root {
+  --fond: #f3efe6;
+  --papier: #fffdf8;
+  --encre: #2a2622;
+  --encre-douce: #6b635a;
+  --trait: #d9d1c2;
+  --accent: #7a2e1f;        /* rouge « tampon » */
+  --accent-texte: #fff;
+  --vert: #2f6b3a;
+  --ombre: 0 1px 2px rgba(60, 45, 20, .08), 0 4px 14px rgba(60, 45, 20, .06);
+  --police-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --police-titre: "Special Elite", "Courier New", Courier, monospace;
+  --rayon: 6px;
+}
+
+/* Ambiance « dossier papier » (L'Appel de Cthulhu) */
+body[data-theme="dossier"] {
+  --fond: #e9dfc8;
+  --papier: #f8f1df;
+  --trait: #cdbf9f;
+  --accent: #6e2418;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font-family: var(--police-texte);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  transition: background-color .3s;
+}
+
+h1, h2, .logo, .tampon, .dossier-titre, .code {
+  font-family: var(--police-titre);
+  font-weight: normal;
+}
+h1 { font-size: 1.8rem; margin: 0 0 .4em; line-height: 1.2; }
+h2 { font-size: 1.25rem; margin: 1.6em 0 .5em; border-bottom: 1px dashed var(--trait); padding-bottom: .2em; }
+h2 small, h1 small { font-family: var(--police-texte); font-size: .8rem; color: var(--encre-douce); }
+a { color: var(--accent); }
+hr { border: 0; border-top: 1px dashed var(--trait); margin: 1.5em 0; }
+
+/* --- En-tête ---------------------------------------------------------- */
+.entete {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--papier);
+  border-bottom: 1px solid var(--trait);
+  position: sticky; top: 0; z-index: 10;
+}
+.entete[hidden] { display: none; }
+.logo { font-size: 1.35rem; color: var(--encre); text-decoration: none; }
+.menu { display: flex; gap: 4px; flex-wrap: wrap; }
+.menu a {
+  text-decoration: none; color: var(--encre-douce);
+  padding: 6px 10px; border-radius: var(--rayon);
+}
+.menu a.actif, .menu a:hover { color: var(--encre); background: var(--fond); }
+
+/* --- Mise en page ----------------------------------------------------- */
+.contenu { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+.chargement { text-align: center; color: var(--encre-douce); margin-top: 20vh; }
+
+.carte {
+  background: var(--papier);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 24px;
+}
+.carte-etroite { max-width: 440px; margin: 6vh auto 0; }
+.carte > h2:first-child, .carte > h1:first-child { margin-top: 0; }
+
+.tampon {
+  display: inline-block;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  padding: 0 8px;
+  margin: 0 0 12px;
+  transform: rotate(-2deg);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  font-size: .85rem;
+}
+.discret { color: var(--encre-douce); }
+.vide { color: var(--encre-douce); font-style: italic; }
+.fil { margin: 0 0 12px; }
+.fil a { text-decoration: none; }
+.description { white-space: pre-line; }
+
+/* --- Formulaires ------------------------------------------------------ */
+.formulaire { display: flex; flex-direction: column; gap: 14px; }
+label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
+label small { font-weight: normal; color: var(--encre-douce); }
+input, select, textarea {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  background: #fff;
+  color: var(--encre);
+  width: 100%;
+  min-width: 0;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { resize: vertical; }
+fieldset { border: 1px solid var(--trait); border-radius: var(--rayon); padding: 10px 14px; }
+legend { font-weight: 500; padding: 0 4px; }
+legend small { font-weight: normal; color: var(--encre-douce); }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.case { flex-direction: row; align-items: center; gap: 8px; font-weight: normal; }
+.case input { width: auto; }
+
+.en-ligne { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.en-ligne > input, .en-ligne > select { flex: 1 1 220px; }
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--rayon);
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+}
+button:disabled { opacity: .55; cursor: default; }
+button.principal { background: var(--accent); color: var(--accent-texte); }
+button.secondaire { background: var(--papier); }
+button.petit { padding: 4px 10px; font-size: .9rem; }
+button.danger { background: #a3241a; border-color: #a3241a; color: #fff; }
+button.danger-leger { border-color: #a3241a; color: #a3241a; margin-top: 12px; }
+
+.message { padding: 10px 12px; border-radius: var(--rayon); margin: 8px 0 0; white-space: pre-line; }
+.message[hidden] { display: none; }
+.message.erreur { background: #f7e0dc; color: #7a1f14; }
+.message.succes { background: #e1efdf; color: #234d2a; }
+
+.liens { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+
+/* --- Badges ----------------------------------------------------------- */
+.badge {
+  display: inline-block;
+  font-size: .8rem;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--encre);
+  color: var(--papier);
+  white-space: nowrap;
+}
+.badge.role-meneur { background: var(--accent); }
+.badge.role-joueur { background: #3b4f6b; }
+.badge.vert { background: var(--vert); }
+.badge.gris { background: #8a8278; }
+
+/* --- Campagnes (cartes « dossier ») ----------------------------------- */
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.dossier {
+  position: relative;
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+  padding: 26px 18px 18px;
+  margin-top: 14px;
+  background: var(--papier);
+  border: 1px solid var(--trait);
+  border-radius: 0 var(--rayon) var(--rayon) var(--rayon);
+  box-shadow: var(--ombre);
+  text-decoration: none; color: var(--encre);
+  transition: transform .15s;
+}
+.dossier:hover { transform: translateY(-2px); }
+.dossier-onglet {
+  position: absolute; top: -14px; left: -1px;
+  background: var(--papier);
+  border: 1px solid var(--trait); border-bottom: 0;
+  border-radius: var(--rayon) var(--rayon) 0 0;
+  padding: 2px 12px;
+  font-size: .75rem; color: var(--encre-douce);
+}
+.dossier-titre { font-size: 1.25rem; line-height: 1.25; }
+
+/* --- Listes et tableaux ----------------------------------------------- */
+.liste { list-style: none; padding: 0; margin: 0; }
+.liste li {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+  padding: 8px 0; border-bottom: 1px dotted var(--trait);
+}
+.liste li small { color: var(--encre-douce); flex-basis: 100%; }
+.infos { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.infos dt { color: var(--encre-douce); }
+.infos dd { margin: 0; word-break: break-word; }
+
+.tableau-defilant { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px dotted var(--trait); vertical-align: middle; }
+th { font-weight: 600; color: var(--encre-douce); white-space: nowrap; }
+td.code { white-space: nowrap; }
+tr.inactif td { color: var(--encre-douce); }
+
+.code-genere {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  margin: 12px 0; padding: 14px; border: 2px dashed var(--accent); border-radius: var(--rayon);
+}
+.code-genere .code { font-size: 1.4rem; letter-spacing: .05em; }
+
+.onglets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: -1px; }
+.onglets a {
+  padding: 8px 14px; text-decoration: none; color: var(--encre-douce);
+  border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon) var(--rayon) 0 0;
+}
+.onglets a.actif { background: var(--papier); border-color: var(--trait); color: var(--encre); }
+.onglets + .carte { border-top-left-radius: 0; }
+
+.zone-admin { margin-top: 28px; border-top: 1px dashed var(--trait); padding-top: 12px; }
+.zone-admin summary { cursor: pointer; color: var(--encre-douce); }
+.zone-admin .formulaire { margin-top: 12px; }
+
+/* --- Téléphone -------------------------------------------------------- */
+@media (max-width: 600px) {
+  .contenu { padding: 16px 12px 40px; }
+  .carte { padding: 18px 16px; }
+  .carte-etroite { margin-top: 2vh; }
+  h1 { font-size: 1.5rem; }
+  .en-ligne > button { flex: 1 1 100%; }
+  .liens { flex-direction: column; }
+  /* Tableaux en « fiches » empilées pour éviter le défilement horizontal */
+  table, thead, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { border-bottom: 1px solid var(--trait); padding: 6px 0; }
+  td { border: 0; padding: 3px 0; }
+}

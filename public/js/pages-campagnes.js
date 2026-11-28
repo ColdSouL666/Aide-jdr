@@ -1,0 +1,179 @@
+// Pages « Mes campagnes » et « Campagne ».
+import { sb } from "./supabase.js";
+import { etat, naviguer } from "./state.js";
+import { render, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
+
+function verifier({ data, error }) {
+  if (error) throw new Error(traduireErreur(error));
+  return data;
+}
+
+function carteCampagne(c, role) {
+  return `
+  <a class="dossier" href="#/campagne/${esc(c.id)}">
+    <span class="dossier-onglet">${esc(c.game_systems?.name || c.system_id)}</span>
+    <span class="dossier-titre">${esc(c.name)}</span>
+    <span class="badge ${role ? "role-" + role : ""}">${role ? nomRole(role) : "Admin"}</span>
+  </a>`;
+}
+
+export async function pageAccueil() {
+  const moi = etat.profil;
+  const membres = verifier(await sb.from("campaign_members")
+    .select("role, campaigns(id, name, system_id, game_systems(name))")
+    .eq("user_id", moi.id));
+  const miennes = membres.filter((m) => m.campaigns)
+    .sort((a, b) => a.campaigns.name.localeCompare(b.campaigns.name, "fr"));
+
+  let autres = [];
+  if (moi.is_admin) {
+    const toutes = verifier(await sb.from("campaigns")
+      .select("id, name, system_id, game_systems(name)").order("name"));
+    const ids = new Set(miennes.map((m) => m.campaigns.id));
+    autres = toutes.filter((c) => !ids.has(c.id));
+  }
+
+  render(`
+  <section>
+    <h1>Mes campagnes</h1>
+    <p class="discret">Bonjour ${esc(moi.username)}.</p>
+    ${miennes.length
+      ? `<div class="grille">${miennes.map((m) => carteCampagne(m.campaigns, m.role)).join("")}</div>`
+      : `<p class="vide">Tu ne participes encore à aucune campagne.${moi.is_admin
+          ? ` <a href="#/admin/campagnes">Créer une campagne</a>` : " Ton meneur ou l'admin t'y ajoutera."}</p>`}
+    ${autres.length ? `
+      <h2>Autres campagnes <small>(visibles car tu es admin)</small></h2>
+      <div class="grille">${autres.map((c) => carteCampagne(c, null)).join("")}</div>` : ""}
+  </section>`);
+}
+
+export async function pageCampagne(id) {
+  const moi = etat.profil;
+  const c = verifier(await sb.from("campaigns")
+    .select("id, name, description, system_id, created_at, game_systems(name, theme)")
+    .eq("id", id).maybeSingle());
+  if (!c) {
+    render(`<section class="carte"><h1>Campagne introuvable</h1>
+      <p>Elle n'existe pas ou tu n'en fais pas partie.</p><p><a href="#/">Retour</a></p></section>`);
+    return;
+  }
+  // Ambiance visuelle propre au système de jeu.
+  document.body.dataset.theme = c.game_systems?.theme || "defaut";
+
+  const membres = verifier(await sb.from("campaign_members")
+    .select("user_id, role, profiles(username, is_active)").eq("campaign_id", id));
+  const meneur = membres.find((m) => m.role === "meneur");
+  const joueurs = membres.filter((m) => m.role === "joueur")
+    .sort((a, b) => (a.profiles?.username || "").localeCompare(b.profiles?.username || "", "fr"));
+  const monRole = membres.find((m) => m.user_id === moi.id)?.role;
+  const peutGererJoueurs = moi.is_admin || monRole === "meneur";
+
+  // Comptes qu'on peut ajouter : actifs et pas déjà dans la campagne.
+  let candidats = [];
+  if (peutGererJoueurs) {
+    const profils = verifier(await sb.from("profiles")
+      .select("id, username").eq("is_active", true).order("username"));
+    const dejaLa = new Set(membres.map((m) => m.user_id));
+    candidats = profils.filter((p) => !dejaLa.has(p.id));
+  }
+
+  const nom = (m) => esc(m.profiles?.username || "?") +
+    (m.profiles && !m.profiles.is_active ? ` <small>(désactivé)</small>` : "");
+
+  render(`
+  <section class="carte fiche-campagne">
+    <p class="fil"><a href="#/">← Mes campagnes</a></p>
+    <p class="tampon">${esc(c.game_systems?.name || c.system_id)}</p>
+    <h1>${esc(c.name)}</h1>
+    ${monRole ? `<p>Ton rôle : <span class="badge role-${monRole}">${nomRole(monRole)}</span></p>` : ""}
+    ${c.description ? `<p class="description">${esc(c.description)}</p>` : ""}
+
+    <h2>Meneur</h2>
+    <p>${meneur ? nom(meneur) : `<em>Aucun meneur désigné</em>`}</p>
+    ${moi.is_admin ? `
+      <form id="f-meneur" class="en-ligne">
+        <select name="meneur" aria-label="Choisir le meneur">
+          <option value="">— Choisir un meneur —</option>
+          ${[...joueurs.map((j) => ({ id: j.user_id, username: j.profiles?.username })), ...candidats]
+            .map((p) => `<option value="${esc(p.id)}">${esc(p.username)}</option>`).join("")}
+        </select>
+        <button type="submit" class="secondaire">${meneur ? "Changer de meneur" : "Désigner"}</button>
+      </form>` : ""}
+
+    <h2>Joueurs <small>(${joueurs.length})</small></h2>
+    ${joueurs.length ? `<ul class="liste">${joueurs.map((j) => `
+      <li><span>${nom(j)}</span>
+        ${peutGererJoueurs ? `<button class="petit" data-retirer="${esc(j.user_id)}">Retirer</button>` : ""}
+      </li>`).join("")}</ul>` : `<p class="vide">Aucun joueur pour l'instant.</p>`}
+
+    ${peutGererJoueurs ? `
+      <form id="f-ajout" class="en-ligne">
+        <select name="joueur" aria-label="Ajouter un joueur" ${candidats.length ? "" : "disabled"}>
+          <option value="">${candidats.length ? "— Ajouter un joueur —" : "Tous les comptes sont déjà dans la campagne"}</option>
+          ${candidats.map((p) => `<option value="${esc(p.id)}">${esc(p.username)}</option>`).join("")}
+        </select>
+        <button type="submit" class="principal" ${candidats.length ? "" : "disabled"}>Ajouter</button>
+      </form>
+      ${!moi.is_admin ? `<p class="discret">Tu peux ajouter les personnes qui ont déjà un compte. Pour inviter quelqu'un de nouveau, demande un code à l'admin.</p>` : ""}` : ""}
+    <p class="message" id="msg" hidden></p>
+
+    ${moi.is_admin ? `
+      <details class="zone-admin">
+        <summary>Modifier la campagne (admin)</summary>
+        <form id="f-edit" class="formulaire">
+          <label>Nom <input name="nom" maxlength="100" required value="${esc(c.name)}"></label>
+          <label>Description <textarea name="description" rows="4">${esc(c.description || "")}</textarea></label>
+          <button type="submit" class="principal">Enregistrer</button>
+        </form>
+        <button id="supprimer" class="danger-leger">Supprimer la campagne</button>
+      </details>` : ""}
+  </section>`);
+
+  const zone = document.getElementById("msg");
+  const recharger = () => pageCampagne(id);
+  const agir = async (promesse) => {
+    const { error } = await promesse;
+    if (error) { message(zone, traduireErreur(error)); return false; }
+    await recharger();
+    return true;
+  };
+
+  document.getElementById("f-ajout")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const uid = e.target.joueur.value;
+    if (uid) agir(sb.from("campaign_members").insert({ campaign_id: id, user_id: uid, role: "joueur" }));
+  });
+
+  document.querySelectorAll("[data-retirer]").forEach((b) => b.addEventListener("click", () =>
+    confirmerEnDeuxTemps(b, () => agir(sb.from("campaign_members").delete()
+      .eq("campaign_id", id).eq("user_id", b.dataset.retirer)))));
+
+  document.getElementById("f-meneur")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const uid = e.target.meneur.value;
+    if (!uid) return;
+    // L'ancien meneur est retiré de la campagne, le nouveau prend sa place.
+    if (meneur) {
+      const { error } = await sb.from("campaign_members").delete()
+        .eq("campaign_id", id).eq("user_id", meneur.user_id);
+      if (error) return message(zone, traduireErreur(error));
+    }
+    agir(sb.from("campaign_members").upsert(
+      { campaign_id: id, user_id: uid, role: "meneur" }, { onConflict: "campaign_id,user_id" }));
+  });
+
+  document.getElementById("f-edit")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    agir(sb.from("campaigns").update({
+      name: e.target.nom.value.trim(),
+      description: e.target.description.value.trim() || null,
+    }).eq("id", id));
+  });
+
+  const boutonSuppr = document.getElementById("supprimer");
+  boutonSuppr?.addEventListener("click", () => confirmerEnDeuxTemps(boutonSuppr, async () => {
+    const { error } = await sb.from("campaigns").delete().eq("id", id);
+    if (error) return message(zone, traduireErreur(error));
+    naviguer("/");
+  }));
+}

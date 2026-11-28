@@ -3,55 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aide JDR – test</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #1b1a22; color: #eee; margin: 0;
-           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
-    .carte { background: #26242f; border-radius: 12px; padding: 24px; max-width: 420px; width: 100%; text-align: center; }
-    h1 { margin-top: 0; font-size: 1.5rem; }
-    .ligne { padding: 12px; border-radius: 8px; margin: 10px 0; background: #33303d; }
-    .ok { background: #1f5130; }
-    .ko { background: #6b2323; }
-    small { color: #aaa; display: block; margin-top: 6px; word-break: break-word; }
-  </style>
+  <title>Aide JdR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <div class="carte">
-    <h1>🎲 Aide JDR</h1>
-    <div class="ligne ok">✅ Cloudflare : le site est en ligne</div>
-    <div id="supabase" class="ligne">⏳ Supabase : test en cours…</div>
-  </div>
+<body data-theme="defaut">
+  <header class="entete" id="entete" hidden>
+    <a class="logo" href="#/">Aide JdR</a>
+    <nav class="menu">
+      <a href="#/" data-nav="accueil">Campagnes</a>
+      <a href="#/admin" data-nav="admin" id="lien-admin" hidden>Admin</a>
+      <a href="#/compte" data-nav="compte" id="lien-compte">Mon compte</a>
+    </nav>
+  </header>
 
-  <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm";
+  <main id="app" class="contenu">
+    <p class="chargement">Chargement…</p>
+  </main>
 
-    const SUPABASE_URL = "https://duvbnkvtalcjnsxezkqh.supabase.co";
-    // Clé publique (publishable) : elle est faite pour être visible dans le site.
-    const SUPABASE_KEY = "sb_publishable_oA25AllDHV8TMa2aM2CjAw_4t2vNhru";
-
-    const zone = document.getElementById("supabase");
-    function afficher(ok, texte, detail) {
-      zone.className = "ligne " + (ok ? "ok" : "ko");
-      zone.innerHTML = texte + (detail ? "<small></small>" : "");
-      if (detail) zone.querySelector("small").textContent = detail;
-    }
-
-    try {
-      // Le client servira plus tard pour les comptes et les données.
-      window.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-      // Test : on demande au serveur Supabase ses réglages, ce qui vérifie l'adresse ET la clé.
-      const rep = await fetch(SUPABASE_URL + "/auth/v1/settings", {
-        headers: { apikey: SUPABASE_KEY }
-      });
-      if (rep.ok) {
-        afficher(true, "✅ Connexion Supabase OK");
-      } else {
-        afficher(false, "❌ Supabase répond, mais refuse la clé", "Code " + rep.status);
-      }
-    } catch (e) {
-      afficher(false, "❌ Erreur de connexion à Supabase", String(e));
-    }
-  </script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
