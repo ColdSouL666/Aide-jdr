@@ -1,0 +1,106 @@
+// Point d'entrée du site : gestion de la session et navigation entre les pages.
+import { sb } from "./supabase.js";
+import { render, esc } from "./ui.js";
+import { etat, naviguer } from "./state.js";
+import * as auth from "./pages-auth.js";
+import * as campagnes from "./pages-campagnes.js";
+import * as admin from "./pages-admin.js";
+
+
+// Pages accessibles sans être connecté.
+const PAGES_PUBLIQUES = ["connexion", "inscription", "mot-de-passe-oublie"];
+
+// Lecture d'un éventuel retour de lien e-mail (confirmation, mot de passe oublié).
+function lireRetourEmail() {
+  const brut = location.hash.startsWith("#") ? location.hash.slice(1) : "";
+  if (!/(access_token|error)=/.test(brut)) return;
+  const p = new URLSearchParams(brut);
+  if (p.get("type") === "recovery") etat.recuperation = true;
+  if (p.get("error")) {
+    etat.erreurLien = p.get("error_code") === "otp_expired"
+      ? "Ce lien a expiré ou a déjà servi. Refais une demande."
+      : (p.get("error_description") || "Lien invalide.").replaceAll("+", " ");
+  }
+}
+
+async function chargerProfil() {
+  etat.profil = null;
+  if (!etat.session) return;
+  const { data } = await sb.from("profiles")
+    .select("id, username, is_admin, is_active")
+    .eq("id", etat.session.user.id).maybeSingle();
+  etat.profil = data;
+}
+
+function majEntete() {
+  const connecte = !!(etat.session && etat.profil && etat.profil.is_active);
+  document.getElementById("entete").hidden = !connecte;
+  document.getElementById("lien-admin").hidden = !(connecte && etat.profil.is_admin);
+}
+
+// Choisit la page à afficher selon l'adresse (#/...).
+async function router() {
+  const brut = location.hash.replace(/^#\/?/, "");
+  if (/(access_token|error)=/.test(brut)) return; // retour de lien e-mail en cours de traitement
+  const [page, ...params] = brut.split("/").filter(Boolean);
+  document.body.dataset.theme = "defaut";
+
+  document.querySelectorAll("[data-nav]").forEach((a) => {
+    a.classList.toggle("actif", a.dataset.nav === (page || "accueil") ||
+      (page === "campagne" && a.dataset.nav === "accueil"));
+  });
+
+  if (etat.recuperation && etat.session) return auth.pageNouveauMotDePasse();
+
+  if (!etat.session) {
+    if (page === "inscription") return auth.pageInscription();
+    if (page === "mot-de-passe-oublie") return auth.pageMotDePasseOublie();
+    return auth.pageConnexion();
+  }
+
+  if (!etat.profil || !etat.profil.is_active) return auth.pageCompteBloque();
+  if (PAGES_PUBLIQUES.includes(page)) return naviguer("/");
+
+  try {
+    switch (page) {
+      case undefined: return await campagnes.pageAccueil();
+      case "campagne": return await campagnes.pageCampagne(params[0]);
+      case "compte": return auth.pageCompte();
+      case "admin":
+        if (!etat.profil.is_admin) return naviguer("/");
+        return await admin.pageAdmin(params[0] || "invitations");
+      default: return naviguer("/");
+    }
+  } catch (e) {
+    console.error(e);
+    render(`<section class="carte"><h1>Oups</h1><p>${esc(e.message || e)}</p>
+      <p><a href="#/">Retour à l'accueil</a></p></section>`);
+  }
+}
+
+async function demarrer() {
+  lireRetourEmail();
+  const { data } = await sb.auth.getSession();
+  etat.session = data.session;
+  await chargerProfil();
+  majEntete();
+
+  sb.auth.onAuthStateChange((evenement, session) => {
+    if (evenement === "PASSWORD_RECOVERY") etat.recuperation = true;
+    const changement = (session?.user?.id || null) !== (etat.session?.user?.id || null);
+    etat.session = session;
+    if (evenement === "SIGNED_OUT" || changement) {
+      // On attend la fin de l'appel en cours avant de relire le profil.
+      setTimeout(async () => { await chargerProfil(); majEntete(); router(); }, 0);
+    }
+  });
+
+  // Nettoie l'adresse après un lien e-mail, puis affiche la bonne page.
+  if (/(access_token|error)=/.test(location.hash)) {
+    history.replaceState(null, "", location.pathname + (etat.recuperation ? "#/nouveau-mot-de-passe" : "#/"));
+  }
+  window.addEventListener("hashchange", router);
+  router();
+}
+
+demarrer();

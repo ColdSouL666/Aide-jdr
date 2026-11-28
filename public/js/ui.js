@@ -1,0 +1,70 @@
+// Petits outils d'affichage partagés par toutes les pages.
+
+// Échappe un texte avant de l'insérer dans du HTML (protège contre l'injection).
+export function esc(valeur) {
+  return String(valeur ?? "")
+    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+export const app = () => document.getElementById("app");
+
+export function render(html) {
+  app().innerHTML = html;
+  window.scrollTo(0, 0);
+}
+
+// Affiche un message (succès / erreur) dans une zone .message du formulaire.
+export function message(zone, texte, type = "erreur") {
+  if (!zone) return;
+  zone.className = "message " + type;
+  zone.textContent = texte;
+  zone.hidden = !texte;
+}
+
+// Traduit les erreurs techniques en messages compréhensibles.
+export function traduireErreur(err) {
+  const m = (err && (err.message || err.error_description || String(err))) || "";
+  if (/Invalid login credentials/i.test(m)) return "E-mail ou mot de passe incorrect.";
+  if (/Email not confirmed/i.test(m)) return "Ton adresse e-mail n'est pas encore confirmée : clique sur le lien reçu par e-mail.";
+  if (/banned|User is banned/i.test(m)) return "Ce compte a été désactivé. Contacte l'admin.";
+  if (/INVITATION_INVALIDE/.test(m)) return "Code d'invitation invalide ou déjà utilisé.";
+  if (/PSEUDO_PRIS/.test(m)) return "Ce pseudo est déjà utilisé.";
+  if (/PSEUDO_INVALIDE/.test(m)) return "Le pseudo doit faire entre 2 et 30 caractères.";
+  if (/ACCES_REFUSE/.test(m)) return "Action réservée à l'admin.";
+  if (/ACTION_IMPOSSIBLE: (.*)/.test(m)) return m.replace(/.*ACTION_IMPOSSIBLE: /, "");
+  if (/Database error saving new user/i.test(m)) return "Inscription refusée : vérifie ton code d'invitation et ton pseudo.";
+  if (/rate limit|too many/i.test(m)) return "Trop de tentatives ou d'e-mails envoyés. Réessaie dans un moment.";
+  if (/Password should be at least/i.test(m)) return "Le mot de passe est trop court.";
+  if (/should be different from the old/i.test(m)) return "Le nouveau mot de passe doit être différent de l'ancien.";
+  if (/row-level security|permission denied/i.test(m)) return "Tu n'as pas le droit de faire ça.";
+  if (/duplicate key/i.test(m)) return "Cet élément existe déjà.";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Impossible de joindre le serveur. Vérifie ta connexion.";
+  return "Erreur : " + m;
+}
+
+export function dateFr(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// Bouton en deux temps (« Retirer » puis « Confirmer ? ») pour éviter les clics malheureux.
+export function confirmerEnDeuxTemps(bouton, action) {
+  if (bouton.dataset.confirme === "1") {
+    bouton.disabled = true;
+    return action();
+  }
+  const texte = bouton.textContent;
+  bouton.dataset.confirme = "1";
+  bouton.textContent = "Confirmer ?";
+  bouton.classList.add("danger");
+  setTimeout(() => {
+    if (!bouton.isConnected) return;
+    bouton.dataset.confirme = "";
+    bouton.textContent = texte;
+  }, 4000);
+}
+
+export function nomRole(role) {
+  return role === "meneur" ? "Meneur" : role === "joueur" ? "Joueur" : role;
+}
