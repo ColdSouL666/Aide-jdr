@@ -630,3 +630,4 @@ body[data-theme="dossier"] .page-regles > h1 { margin-top: 0; }
 }
 
 html:has(body[data-theme="dossier"]) { background: #4a3b2b; }
+p.liens-pnj { display: flex; margin-top: 4px; }
