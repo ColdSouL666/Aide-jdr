@@ -3,6 +3,7 @@ import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
+import { ongletsCampagne } from "./campagne-commun.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -115,10 +116,9 @@ export async function pageCampagne(id) {
     (m.profiles && !m.profiles.is_active ? ` <small>(désactivé)</small>` : "");
 
   render(`
+  ${ongletsCampagne(c, "campagne")}
   <section class="carte fiche-campagne">
-    <p class="fil"><a href="#/">← Mes campagnes</a></p>
     <p class="tampon">${esc(c.game_systems?.name || c.system_id)}</p>
-    <h1>${esc(c.name)}</h1>
     ${monRole ? `<p>Ton rôle : <span class="badge role-${monRole}">${nomRole(monRole)}</span></p>` : ""}
     ${c.description ? `<p class="description">${esc(c.description)}</p>` : ""}
 

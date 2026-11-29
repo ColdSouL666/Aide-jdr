@@ -162,7 +162,7 @@ legend small { font-weight: normal; color: var(--encre-douce); }
 .en-ligne { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .en-ligne > input, .en-ligne > select { flex: 1 1 220px; }
 
-button {
+button, a.bouton {
   font: inherit;
   cursor: pointer;
   border-radius: var(--rayon);
@@ -172,9 +172,9 @@ button {
   color: var(--accent);
 }
 button:disabled { opacity: .55; cursor: default; }
-button.principal { background: var(--accent); color: var(--accent-texte); }
-button.secondaire { background: var(--papier); }
-button.petit { padding: 4px 10px; font-size: .9rem; }
+button.principal, a.bouton.principal { background: var(--accent); color: var(--accent-texte); }
+button.secondaire, a.bouton.secondaire { background: var(--papier); }
+button.petit, a.bouton.petit { padding: 4px 10px; font-size: .9rem; }
 button.danger { background: #a3241a; border-color: #a3241a; color: #fff; }
 button.danger-leger { border-color: #a3241a; color: #a3241a; margin-top: 12px; }
 
@@ -295,8 +295,13 @@ input.nom-personnage:hover, input.nom-personnage:focus { border-bottom-color: va
 .boutons-fiche .danger-leger { margin-top: 0; }
 .est-archive .fiche-cthulhu { filter: grayscale(.6); opacity: .85; }
 
-.fiche-cthulhu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 32px; }
-.pleine-largeur { grid-column: 1 / -1; }
+/* Haut de fiche : identité, caractéristiques et état côte à côte sur ordinateur */
+.fiche-haut { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.35fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+.fiche-haut .grille-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fiche-haut .derives { grid-template-columns: repeat(2, 1fr); }
+.fiche-haut .carac { gap: 4px; padding: 6px; }
+.fiche-haut .carac-nom { min-width: 0; font-size: .9rem; letter-spacing: -.02em; }
+.fiche-haut .carac input { min-width: 3.2em; padding: 4px 2px; }
 .bloc { margin-bottom: 18px; }
 .bloc h2 { margin-top: 6px; border-bottom: 1px solid var(--encre); }
 .bloc h3 { font-size: 1.05rem; margin: 14px 0 6px; }
@@ -335,7 +340,7 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
 .etats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .case input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
 
-.competences { list-style: none; margin: 0; padding: 0; columns: 1; }
+.competences { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 36px; }
 .competence {
   display: grid; grid-template-columns: 22px minmax(0, 1fr) 4.2em 2.2em auto; align-items: center; gap: 6px;
   padding: 3px 0; border-bottom: 1px dotted var(--trait); break-inside: avoid;
@@ -369,8 +374,14 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
 .archives summary { cursor: pointer; color: var(--encre-douce); }
 #f-perso { margin-top: 12px; }
 
+@media (max-width: 1100px) {
+  .fiche-haut { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .fiche-haut .bloc-etat { grid-column: 1 / -1; }
+  .fiche-haut .bloc-etat .derives { grid-template-columns: repeat(4, 1fr); }
+}
 @media (max-width: 900px) {
-  .fiche-cthulhu { grid-template-columns: minmax(0, 1fr); }
+  .fiche-haut { grid-template-columns: minmax(0, 1fr); }
+  .competences { columns: 1; }
 }
 
 /* --- Inventaire ------------------------------------------------------ */
@@ -467,6 +478,121 @@ body.panneau-ouvert { overflow: hidden; }
 .form-libre { border: 1px dashed var(--trait); padding: 12px; margin-top: 14px; }
 .form-libre h3 { margin: 0; }
 
+/* --- V4 : onglets de campagne, journal, PNJ & lieux, règles ---------- */
+a.bouton { display: inline-block; text-decoration: none; text-align: center; }
+a.bouton.plein { display: block; }
+.petit-texte { font-size: .85rem; }
+.texte-tape { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; }
+body[data-theme="dossier"] .texte-tape { font-family: var(--police-titre); line-height: 1.7; }
+
+.tete-campagne h1 { margin: 0 0 12px; }
+body[data-theme="dossier"] .tete-campagne h1,
+body[data-theme="dossier"] .tete-campagne .fil a { color: #f3e7c9; }
+.onglets-campagne { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 -1px; }
+.onglets-campagne a {
+  padding: 8px 14px; text-decoration: none; color: var(--encre-douce);
+  border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon) var(--rayon) 0 0;
+  font-family: var(--police-titre);
+}
+.onglets-campagne a.actif { background: var(--papier); color: var(--encre); border-color: var(--trait); }
+body[data-theme="dossier"] .onglets-campagne a { color: #c9b48a; }
+body[data-theme="dossier"] .onglets-campagne a:hover { color: #f3e7c9; }
+body[data-theme="dossier"] .onglets-campagne a.actif { color: var(--encre); border-color: #b89c6a; }
+.tete-campagne + .carte { border-top-left-radius: 0; }
+
+.deux-colonnes { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; }
+.sommaire { border-right: 1px dashed var(--trait); padding-right: 16px; }
+.sommaire h2 { margin-top: 0; }
+.sommaire ul { list-style: none; padding: 0; margin: 0 0 8px; }
+.sommaire li { padding: 6px 0; border-bottom: 1px dotted var(--trait); }
+.sommaire li a { text-decoration: none; }
+.sommaire li.courant a { font-weight: 700; }
+.sommaire small { display: block; color: var(--encre-douce); }
+.badge.cadenas { background: #5b4a36; }
+.titre-cr { margin: 6px 0 4px; border: 0 !important; }
+.meta { color: var(--encre-douce); font-size: .9rem; margin: 4px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.compte-rendu { margin-bottom: 8px; }
+.notes-seance { margin-top: 18px; }
+.note-joueur { border: 1px solid var(--trait); background: rgba(255, 255, 255, .25); padding: 10px 14px; margin: 10px 0; }
+.note-joueur header, .note-joueur footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.note-joueur header { margin-bottom: 4px; }
+.note-joueur footer .en-ligne { margin: 0; }
+.note-joueur footer .danger-leger { margin-top: 0; }
+.note-joueur .auteur { font-family: var(--police-titre); }
+.note-privee { border-style: dashed; }
+.alerte-meneur { font-size: .8rem; color: var(--accent); }
+.form-note { border: 1px dashed var(--trait); padding: 12px; margin-top: 14px; gap: 8px; }
+.form-note h3 { margin: 0; }
+.note-joueur .form-note { border: 0; padding: 0; margin: 6px 0 0; }
+.cites { border: 1px dashed var(--trait); padding: 8px 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 18px; }
+.cites strong { display: block; font-family: var(--police-titre); font-weight: normal; }
+.cites .case { display: flex; margin: 2px 0; }
+
+.barre-pnj { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.barre-pnj .onglets { margin: 0; }
+.filtres-pnj { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filtres-pnj input { width: 200px; }
+.filtres-pnj select { width: auto; }
+.grille-pnj { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 10px 0; }
+.carte-pnj {
+  display: block; height: 100%; color: inherit; text-decoration: none;
+  background: var(--papier); border: 1px solid var(--trait); padding: 12px; box-shadow: var(--ombre);
+}
+body[data-theme="dossier"] .carte-pnj { border-color: #b89c6a; box-shadow: 0 3px 8px rgba(0, 0, 0, .15); }
+.carte-pnj:hover { border-color: var(--accent); }
+.carte-pnj.selection { outline: 2px solid var(--accent); }
+.carte-pnj.cache { opacity: .75; border-style: dashed; }
+.carte-pnj h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.carte-pnj p { margin: 4px 0; font-size: .9rem; }
+.visibilite { font-size: .8rem; color: var(--encre-douce); }
+.portrait {
+  width: 60px; height: 72px; float: right; margin: 0 0 6px 10px;
+  border: 1px solid var(--trait); display: grid; place-items: center;
+  background: repeating-linear-gradient(45deg, #e6d6b0 0 6px, #dccb9f 6px 12px);
+  font-family: var(--police-titre); font-size: 1.3rem; color: #6a5940;
+  transform: rotate(2deg); box-shadow: 1px 2px 3px rgba(0, 0, 0, .2);
+}
+.portrait.grand { width: 96px; height: 116px; font-size: 2rem; }
+.badge.statut-vivant { background: var(--vert); }
+.badge.statut-mort { background: #333; }
+.badge.statut-disparu { background: #6b4f8a; }
+.badge.statut-inconnu { background: #8a8278; }
+.detail-pnj { margin-top: 22px; border-top: 2px solid var(--encre); padding-top: 14px; scroll-margin-top: 12px; }
+.detail-pnj::after { content: ""; display: block; clear: both; }
+.notes-secretes { border: 2px dashed var(--accent); padding: 8px 12px; background: rgba(124, 37, 22, .05); margin-top: 12px; }
+.notes-secretes h3 { color: var(--accent); margin: 0 0 4px; }
+label.notes-secretes { color: var(--accent); }
+.liens-pnj { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.liens-pnj a { border: 1px solid var(--trait); padding: 2px 10px; border-radius: 999px; text-decoration: none; font-size: .88rem; }
+
+.grille-regles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 12px 0; }
+.carte-regle { display: block; height: 100%; border: 1px solid var(--trait); padding: 10px 12px; background: rgba(255, 255, 255, .25); text-decoration: none; color: inherit; }
+.carte-regle:hover { border-color: var(--accent); }
+.carte-regle h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.carte-regle p { margin: 0; font-size: .88rem; color: var(--encre-douce); }
+.carte-regle.courante { outline: 2px solid var(--accent); }
+.fiche-regle { margin-top: 20px; border-top: 2px solid var(--encre); padding-top: 12px; scroll-margin-top: 12px; }
+.fiche-regle > h2 { border: 0; margin-top: 0; }
+.corps-regle { max-width: 75ch; line-height: 1.6; }
+.corps-regle h3 { margin: 18px 0 6px; }
+.tableau-regle { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.tableau-regle th, .tableau-regle td { border: 1px solid var(--trait); padding: 6px 8px; text-align: left; white-space: normal; vertical-align: top; }
+.encadre { border-left: 4px solid var(--accent); padding: 6px 12px; background: rgba(124, 37, 22, .06); margin: 12px 0; }
+.exemple { font-size: .95rem; background: rgba(255, 255, 255, .35); border: 1px dashed var(--trait); padding: 8px 12px; }
+body[data-theme="dossier"] .exemple { font-family: var(--police-titre); }
+.texte-regle { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9rem; }
+.apercu summary { cursor: pointer; color: var(--encre-douce); }
+.apercu .corps-regle { border: 1px dashed var(--trait); padding: 8px 12px; margin-top: 8px; }
+body[data-theme="dossier"] .page-regles > h1 { margin-top: 0; }
+
+@media (max-width: 760px) {
+  .deux-colonnes { grid-template-columns: minmax(0, 1fr); }
+  .sommaire { border-right: 0; padding-right: 0; border-bottom: 1px dashed var(--trait); padding-bottom: 10px; }
+  .filtres-pnj, .filtres-pnj input { width: 100%; }
+  .filtres-pnj input, .filtres-pnj select, .filtres-pnj .bouton { flex: 1 1 100%; }
+  .onglets-campagne a { padding: 6px 10px; }
+}
+
 /* --- Téléphone -------------------------------------------------------- */
 @media (max-width: 600px) {
   .contenu { padding: 16px 12px 40px; }
@@ -483,7 +609,7 @@ body.panneau-ouvert { overflow: hidden; }
   .dossier-fiche { padding: 20px 14px 24px; }
   .nom-personnage { font-size: 1.5rem; }
   .caracs { grid-template-columns: repeat(2, 1fr); }
-  .derives { grid-template-columns: repeat(2, 1fr); }
+  .derives, .fiche-haut .bloc-etat .derives { grid-template-columns: repeat(2, 1fr); }
   .boutons-fiche { margin-left: 0; }
   .panneau { width: 100%; border-left: 0; }
   .barre-inventaire button { flex: 1 1 100%; }
@@ -495,6 +621,12 @@ body.panneau-ouvert { overflow: hidden; }
     display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
   .table-armes td:first-child { grid-column: 1 / -1; }
   .barre-enregistrer { margin: 12px -12px 0; }
+}
+
+@media (max-width: 600px) {
+  .tableau-regle { display: table; } .tableau-regle thead { display: table-header-group; }
+  .tableau-regle tbody { display: table-row-group; } .tableau-regle tr { display: table-row; padding: 0; }
+  .tableau-regle th, .tableau-regle td { display: table-cell; width: auto; border: 1px solid var(--trait); padding: 5px 6px; font-size: .88rem; }
 }
 
 html:has(body[data-theme="dossier"]) { background: #4a3b2b; }

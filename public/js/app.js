@@ -7,6 +7,9 @@ import * as campagnes from "./pages-campagnes.js";
 import * as admin from "./pages-admin.js";
 import * as fiche from "./pages-fiche.js";
 import * as catalogue from "./pages-catalogue.js";
+import * as journal from "./pages-journal.js";
+import * as pnj from "./pages-pnj.js";
+import * as regles from "./pages-regles.js";
 
 
 // Pages accessibles sans être connecté.
@@ -82,7 +85,14 @@ async function router() {
   try {
     switch (page) {
       case undefined: return await campagnes.pageAccueil();
-      case "campagne": return await campagnes.pageCampagne(params[0]);
+      case "campagne": {
+        const [id, section, ...reste] = params;
+        if (section === "journal") return await journal.pageJournal(id, reste[0], reste[1]);
+        if (section === "pnj" || section === "lieux") return await pnj.pagePnj(id, section, reste[0], reste[1]);
+        if (section === "regles") return await regles.pageRegles({ campagneId: id, slug: reste[0], edition: reste[1] === "modifier" });
+        return await campagnes.pageCampagne(id);
+      }
+      case "regles": return await regles.pageRegles({ systeme: params[0], slug: params[1], edition: params[2] === "modifier" });
       case "fiche": return await fiche.pageFiche(params[0]);
       case "catalogue": return await catalogue.pageCatalogue();
       case "compte": return auth.pageCompte();

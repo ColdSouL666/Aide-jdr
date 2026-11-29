@@ -322,23 +322,21 @@ export function completer(data) {
 }
 
 // extra : { inventaireHtml, armesInventaire } fournis par la page fiche.
+// Ordre : identité, caractéristiques et état côte à côte ; compétences sur
+// deux colonnes ; armes et équipement ; enfin histoire et notes.
 export function afficher(d, ed, extra = {}) {
   return `
   <div class="fiche-cthulhu">
-    <div class="colonne-gauche">
+    <div class="fiche-haut">
       ${blocIdentite(d, ed)}
       ${blocCaracs(d, ed)}
       ${blocEtat(d, ed)}
     </div>
-    <div class="colonne-droite">
-      ${blocCompetences(d, ed)}
-    </div>
-    <div class="pleine-largeur">
-      ${blocArmes(d, ed, extra.armesInventaire)}
-      ${blocHistoire(d, ed)}
-      ${blocInventaire(d, ed, extra.inventaireHtml)}
-      ${blocNotes(d, ed)}
-    </div>
+    ${blocCompetences(d, ed)}
+    ${blocArmes(d, ed, extra.armesInventaire)}
+    ${blocInventaire(d, ed, extra.inventaireHtml)}
+    ${blocHistoire(d, ed)}
+    ${blocNotes(d, ed)}
   </div>`;
 }
 

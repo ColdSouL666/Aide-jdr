@@ -38,8 +38,28 @@ modifications simultanées).
   `en_attente` jusqu'à validation par le meneur ; s'il le modifie ensuite, il repasse en attente.
 - Catalogue de départ : 40 objets années 1920 (fin de `03_inventaire.sql`).
 
+## V4 (en place) – Journal, PNJ & lieux, règles
+
+Script : `supabase/04_journal_pnj_regles.sql`.
+
+- `journal_entries` : comptes rendus de séance (`session_number`, `title`, `played_on` date réelle,
+  `ingame_date` date dans l'histoire, `body`, `is_published`). Meneur et admin lisent et écrivent tout ;
+  les membres lisent les comptes rendus publiés.
+- `journal_notes` : notes (`entry_id` facultatif, `author_id` imposé par le déclencheur, `body`,
+  `is_shared`). L'auteur et **le meneur de la campagne** lisent toujours la note, même privée ;
+  les autres membres et l'admin seulement si elle est partagée. Seul l'auteur modifie ou supprime.
+- `campaign_cards` : PNJ (`kind = 'pnj'`) et lieux (`'lieu'`) avec `subtitle`, `status`, `description`
+  (ce que savent les joueurs), `place_id` (lieu du PNJ), `is_visible`. Les membres ne voient que les
+  fiches visibles ; meneur et admin gèrent tout.
+- `campaign_card_secrets` : notes secrètes du meneur, dans une table à part pour que les joueurs ne
+  puissent jamais les lire (meneur et admin uniquement).
+- `journal_entry_cards` : PNJ et lieux cités dans un compte rendu (lisibles si on peut lire les deux).
+- `rules_sheets` : fiches de règles par système (`slug`, `title`, `icon`, `summary`, `body` au format
+  simple décrit dans le script, `position`). Lecture par tous les comptes actifs, écriture par l'admin.
+  Les 6 fiches de L'Appel de Cthulhu V7 sont ajoutées par le script (sans écraser les modifications).
+
 ## Prévu pour la suite (non codé)
 
-- **V4 – Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
+- **Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
   meneur, pour ne pas exposer de clé d'API dans le site.
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.
