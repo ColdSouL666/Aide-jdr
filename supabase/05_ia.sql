@@ -22,6 +22,9 @@ drop policy if exists "generations lisibles par l'admin" on public.ai_generation
 create policy "generations lisibles par l'admin" on public.ai_generations
   for select to authenticated using (public.is_admin());
 grant select on public.ai_generations to authenticated;
+-- La fonction serveur (clé de service) lit le profil de l'appelant et ajoute les lignes.
+grant select on public.profiles to service_role;
+grant select, insert on public.ai_generations to service_role;
 
 -- Limite quotidienne (jour de Paris) et nombre déjà utilisé.
 create or replace function public.ai_quota()
