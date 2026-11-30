@@ -4,6 +4,7 @@ import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
 import { ongletsCampagne } from "./campagne-commun.js";
+import { ouvrirCreationIA, fermerIA } from "./ia.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -179,6 +180,8 @@ export async function pageCampagne(id) {
           </select>` : ""}
         <button type="submit" class="principal">Créer la fiche</button>
       </form>` : ""}
+    ${moi.is_admin && SYSTEMES[c.system_id]?.contexteIA ? `
+      <p><button type="button" class="secondaire" id="creer-ia">✨ Créer un personnage avec l'IA</button></p>` : ""}
     <p class="message" id="msg" hidden></p>
 
     ${moi.is_admin ? `
@@ -206,6 +209,10 @@ export async function pageCampagne(id) {
     agir(sb.from("character_items").update({ status: "valide" }).eq("id", b.dataset.validerObjet))));
   document.querySelectorAll("[data-refuser-objet]").forEach((b) => b.addEventListener("click", () =>
     agir(sb.from("character_items").delete().eq("id", b.dataset.refuserObjet))));
+
+  etat.nettoyage = fermerIA;
+  document.getElementById("creer-ia")?.addEventListener("click", () =>
+    ouvrirCreationIA({ c, membres, systeme: SYSTEMES[c.system_id] }));
 
   document.getElementById("f-perso")?.addEventListener("submit", async (e) => {
     e.preventDefault();
