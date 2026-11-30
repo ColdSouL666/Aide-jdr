@@ -14,16 +14,52 @@ Sécurité : toutes les tables ont la RLS activée. Fonctions d'aide `is_admin()
 `is_campaign_member(id)`, `is_campaign_gm(id)`. Les actions sensibles de l'admin passent par des
 fonctions `admin_*` qui revérifient `is_admin()`. Un compte désactivé ne voit plus rien.
 
+## V2 (en place) – Fiches
+
+Table `characters` : `campaign_id`, `owner_id` (vide = pas encore attribuée), `system_id` (copié de la
+campagne), `name`, `is_public` (faux par défaut), `status` (`actif` / `archive`), `data jsonb` dont la forme
+dépend du système (voir `public/js/systemes/cthulhu7.js`), `updated_at` (sert à détecter deux
+modifications simultanées).
+
+- Lecture : admin, meneur de la campagne, propriétaire encore membre, et tous les membres si `is_public`.
+- Création : admin et meneur (pour n'importe quel membre ou sans propriétaire) ; un joueur pour lui-même.
+- Modification : admin, meneur, propriétaire. Seuls l'admin et le meneur changent `owner_id`
+  (contrôlé par le déclencheur `characters_before_write`, qui interdit aussi de changer de campagne).
+- Suppression : admin et meneur ; le joueur peut seulement archiver.
+
+## V3 (en place) – Inventaire et catalogue
+
+- `item_catalog` : objets par système (`name`, `category`, `period` facultative, `description`,
+  `stats` jsonb pour les armes, `price` indicatif, `status` `valide`/`propose`/`refuse`, `proposed_by`).
+  Lecture des objets validés par tous ; l'admin gère tout ; un meneur peut proposer (statut forcé à
+  `propose` par le déclencheur), l'admin valide ou refuse.
+- `character_items` : objets d'une fiche (`catalog_item_id` ou objet libre `custom_*`, `quantity`, `note`,
+  `status` `valide`/`en_attente`). Mêmes droits que la fiche. Un objet libre ajouté par un joueur est
+  `en_attente` jusqu'à validation par le meneur ; s'il le modifie ensuite, il repasse en attente.
+- Catalogue de départ : 40 objets années 1920 (fin de `03_inventaire.sql`).
+
+## V4 (en place) – Journal, PNJ & lieux, règles
+
+Script : `supabase/04_journal_pnj_regles.sql`.
+
+- `journal_entries` : comptes rendus de séance (`session_number`, `title`, `played_on` date réelle,
+  `ingame_date` date dans l'histoire, `body`, `is_published`). Meneur et admin lisent et écrivent tout ;
+  les membres lisent les comptes rendus publiés.
+- `journal_notes` : notes (`entry_id` facultatif, `author_id` imposé par le déclencheur, `body`,
+  `is_shared`). L'auteur et **le meneur de la campagne** lisent toujours la note, même privée ;
+  les autres membres et l'admin seulement si elle est partagée. Seul l'auteur modifie ou supprime.
+- `campaign_cards` : PNJ (`kind = 'pnj'`) et lieux (`'lieu'`) avec `subtitle`, `status`, `description`
+  (ce que savent les joueurs), `place_id` (lieu du PNJ), `is_visible`. Les membres ne voient que les
+  fiches visibles ; meneur et admin gèrent tout.
+- `campaign_card_secrets` : notes secrètes du meneur, dans une table à part pour que les joueurs ne
+  puissent jamais les lire (meneur et admin uniquement).
+- `journal_entry_cards` : PNJ et lieux cités dans un compte rendu (lisibles si on peut lire les deux).
+- `rules_sheets` : fiches de règles par système (`slug`, `title`, `icon`, `summary`, `body` au format
+  simple décrit dans le script, `position`). Lecture par tous les comptes actifs, écriture par l'admin.
+  Les 6 fiches de L'Appel de Cthulhu V7 sont ajoutées par le script (sans écraser les modifications).
+
 ## Prévu pour la suite (non codé)
 
-- **V2 – Fiches** : table `characters` (`id`, `campaign_id`, `owner_id` nullable pour une fiche créée
-  par le meneur puis attribuée, `system_id`, `name`, `description`, `data jsonb` dont la forme dépend
-  du système, `is_public` par défaut `false`). RLS : lecture par le propriétaire, le meneur de la
-  campagne, l'admin, et tous les membres si `is_public` ; écriture par le propriétaire, le meneur et l'admin.
-  Plusieurs personnages par joueur possibles.
-- **V3 – Inventaire** : `item_catalog` (géré par l'admin, par système) et `character_items`
-  (`character_id`, `catalog_item_id` nullable, `custom_name`/`custom_description` pour les objets libres
-  ajoutés par le meneur, `quantity`).
-- **V4 – Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
+- **Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
   meneur, pour ne pas exposer de clé d'API dans le site.
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.

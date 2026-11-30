@@ -354,6 +354,14 @@ grant execute on function public.check_invitation_code(text)          to anon, a
 grant execute on function public.is_username_available(text)          to anon, authenticated;
 
 
+-- Accès aux tables via l'API du site (les règles RLS ci-dessus filtrent
+-- ensuite ligne par ligne). Les nouveaux projets Supabase ne donnent plus
+-- ces droits automatiquement.
+grant select on public.game_systems, public.profiles, public.invitation_codes,
+                public.campaigns, public.campaign_members to authenticated;
+grant insert, update, delete on public.campaigns, public.campaign_members to authenticated;
+
+
 -- ---------------------------------------------------------------------
 -- 7. CODE FONDATEUR
 --    Créé seulement s'il n'existe encore aucun admin.

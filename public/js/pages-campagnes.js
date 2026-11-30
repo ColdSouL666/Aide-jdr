@@ -2,10 +2,25 @@
 import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
+import { SYSTEMES } from "./systemes/index.js";
+import { ongletsCampagne } from "./campagne-commun.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
   return data;
+}
+
+function listePersonnages(liste, pseudo, moiId) {
+  if (!liste.length) return `<p class="vide">Aucun personnage visible pour l'instant.</p>`;
+  return `<ul class="liste liste-persos">${liste.map((f) => `
+    <li>
+      <a href="#/fiche/${esc(f.id)}" class="perso-lien">${esc(f.name)}</a>
+      <span class="perso-infos">
+        ${f.occupation ? `<span class="discret">${esc(f.occupation)}</span>` : ""}
+        <span>${f.owner_id ? (f.owner_id === moiId ? "<strong>à toi</strong>" : esc(pseudo(f.owner_id) || "?")) : "<em>non attribué</em>"}</span>
+        ${f.is_public ? `<span class="badge vert">Public</span>` : `<span class="badge gris">Privé</span>`}
+      </span>
+    </li>`).join("")}</ul>`;
 }
 
 function carteCampagne(c, role) {
@@ -33,6 +48,10 @@ export async function pageAccueil() {
     autres = toutes.filter((c) => !ids.has(c.id));
   }
 
+  const mesPersos = verifier(await sb.from("characters")
+    .select("id, name, status, occupation:data->identite->>occupation, campaigns(name)")
+    .eq("owner_id", moi.id).eq("status", "actif").order("name"));
+
   render(`
   <section>
     <h1>Mes campagnes</h1>
@@ -41,6 +60,12 @@ export async function pageAccueil() {
       ? `<div class="grille">${miennes.map((m) => carteCampagne(m.campaigns, m.role)).join("")}</div>`
       : `<p class="vide">Tu ne participes encore à aucune campagne.${moi.is_admin
           ? ` <a href="#/admin/campagnes">Créer une campagne</a>` : " Ton meneur ou l'admin t'y ajoutera."}</p>`}
+    ${mesPersos.length ? `
+      <h2>Mes personnages</h2>
+      <ul class="liste liste-persos">${mesPersos.map((p) => `
+        <li><a href="#/fiche/${esc(p.id)}" class="perso-lien">${esc(p.name)}</a>
+          <span class="perso-infos"><span class="discret">${esc(p.occupation || "")}</span>
+          <span>${esc(p.campaigns?.name || "")}</span></span></li>`).join("")}</ul>` : ""}
     ${autres.length ? `
       <h2>Autres campagnes <small>(visibles car tu es admin)</small></h2>
       <div class="grille">${autres.map((c) => carteCampagne(c, null)).join("")}</div>` : ""}
@@ -68,6 +93,16 @@ export async function pageCampagne(id) {
   const monRole = membres.find((m) => m.user_id === moi.id)?.role;
   const peutGererJoueurs = moi.is_admin || monRole === "meneur";
 
+  // Fiches visibles par moi (la base ne renvoie que celles que j'ai le droit de voir).
+  const fiches = verifier(await sb.from("characters")
+    .select("id, name, owner_id, is_public, status, occupation:data->identite->>occupation")
+    .eq("campaign_id", id).order("name"));
+  // Objets libres ajoutés par des joueurs, en attente de validation (meneur / admin).
+  const enAttente = peutGererJoueurs ? verifier(await sb.from("character_items")
+    .select("id, custom_name, custom_description, quantity, fiche:characters!inner(id, name, campaign_id)")
+    .eq("status", "en_attente").eq("fiche.campaign_id", id)) : [];
+  const pseudo = (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username;
+
   // Comptes qu'on peut ajouter : actifs et pas déjà dans la campagne.
   let candidats = [];
   if (peutGererJoueurs) {
@@ -81,10 +116,9 @@ export async function pageCampagne(id) {
     (m.profiles && !m.profiles.is_active ? ` <small>(désactivé)</small>` : "");
 
   render(`
+  ${ongletsCampagne(c, "campagne")}
   <section class="carte fiche-campagne">
-    <p class="fil"><a href="#/">← Mes campagnes</a></p>
     <p class="tampon">${esc(c.game_systems?.name || c.system_id)}</p>
-    <h1>${esc(c.name)}</h1>
     ${monRole ? `<p>Ton rôle : <span class="badge role-${monRole}">${nomRole(monRole)}</span></p>` : ""}
     ${c.description ? `<p class="description">${esc(c.description)}</p>` : ""}
 
@@ -115,6 +149,36 @@ export async function pageCampagne(id) {
         <button type="submit" class="principal" ${candidats.length ? "" : "disabled"}>Ajouter</button>
       </form>
       ${!moi.is_admin ? `<p class="discret">Tu peux ajouter les personnes qui ont déjà un compte. Pour inviter quelqu'un de nouveau, demande un code à l'admin.</p>` : ""}` : ""}
+
+    ${enAttente.length ? `
+      <div class="bloc-attente">
+        <h2>Objets à valider (${enAttente.length})</h2>
+        <ul class="liste">${enAttente.map((o) => `
+          <li><span><strong>${esc(o.custom_name)}</strong>${o.quantity > 1 ? ` ×${o.quantity}` : ""}
+            <small class="discret">pour <a href="#/fiche/${esc(o.fiche.id)}">${esc(o.fiche.name)}</a></small>
+            ${o.custom_description ? `<br><small>${esc(o.custom_description)}</small>` : ""}</span>
+            <span class="en-ligne">
+              <button type="button" class="petit principal" data-valider-objet="${esc(o.id)}">Valider</button>
+              <button type="button" class="petit danger-leger" data-refuser-objet="${esc(o.id)}">Refuser</button>
+            </span></li>`).join("")}</ul>
+      </div>` : ""}
+
+    <h2>Personnages</h2>
+    ${listePersonnages(fiches.filter((f) => f.status !== "archive"), pseudo, moi.id)}
+    ${fiches.some((f) => f.status === "archive") ? `
+      <details class="archives"><summary>Archives (${fiches.filter((f) => f.status === "archive").length})</summary>
+        ${listePersonnages(fiches.filter((f) => f.status === "archive"), pseudo, moi.id)}
+      </details>` : ""}
+    ${(monRole || moi.is_admin) && SYSTEMES[c.system_id] ? `
+      <form id="f-perso" class="en-ligne">
+        <input name="nom" maxlength="100" required placeholder="Nom du nouveau personnage" aria-label="Nom du personnage">
+        ${peutGererJoueurs ? `
+          <select name="proprio" aria-label="Attribuer à">
+            <option value="">Non attribué (à attribuer plus tard)</option>
+            ${membres.map((m) => `<option value="${esc(m.user_id)}" ${m.user_id === moi.id && monRole === "joueur" ? "selected" : ""}>Pour ${esc(m.profiles?.username || "?")}</option>`).join("")}
+          </select>` : ""}
+        <button type="submit" class="principal">Créer la fiche</button>
+      </form>` : ""}
     <p class="message" id="msg" hidden></p>
 
     ${moi.is_admin ? `
@@ -137,6 +201,23 @@ export async function pageCampagne(id) {
     await recharger();
     return true;
   };
+
+  document.querySelectorAll("[data-valider-objet]").forEach((b) => b.addEventListener("click", () =>
+    agir(sb.from("character_items").update({ status: "valide" }).eq("id", b.dataset.validerObjet))));
+  document.querySelectorAll("[data-refuser-objet]").forEach((b) => b.addEventListener("click", () =>
+    agir(sb.from("character_items").delete().eq("id", b.dataset.refuserObjet))));
+
+  document.getElementById("f-perso")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const proprio = peutGererJoueurs ? (f.proprio.value || null) : moi.id;
+    const { data, error } = await sb.from("characters").insert({
+      campaign_id: id, system_id: c.system_id, owner_id: proprio,
+      name: f.nom.value.trim(), data: SYSTEMES[c.system_id].nouvelleFiche(),
+    }).select("id").single();
+    if (error) return message(zone, traduireErreur(error));
+    naviguer("/fiche/" + data.id);
+  });
 
   document.getElementById("f-ajout")?.addEventListener("submit", (e) => {
     e.preventDefault();

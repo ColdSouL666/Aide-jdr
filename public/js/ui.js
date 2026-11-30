@@ -68,3 +68,8 @@ export function confirmerEnDeuxTemps(bouton, action) {
 export function nomRole(role) {
   return role === "meneur" ? "Meneur" : role === "joueur" ? "Joueur" : role;
 }
+
+// Texte sans accents ni majuscules, pour les recherches.
+export function normaliserTexte(t) {
+  return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
