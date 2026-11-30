@@ -377,3 +377,105 @@ export function brancherActions(racine, d, reafficher) {
     d.armes.splice(+b.dataset.retirerArme, 1); reafficher();
   }));
 }
+
+// --- Création par IA (V5) ----------------------------------------------
+// L'IA ne fait que proposer : tout est vérifié et corrigé ici avant affichage.
+
+const PLAGES = {
+  FOR: [15, 90], CON: [15, 90], DEX: [15, 90], APP: [15, 90], POU: [15, 90], Chance: [15, 90],
+  TAI: [40, 90], INT: [40, 90], EDU: [40, 90],
+};
+const CLES_HISTOIRE = ["description", "ideologie", "personnes", "lieux", "biens", "traits"];
+const texteCourt = (v, max) => String(v ?? "").replace(/\s+\n/g, "\n").trim().slice(0, max);
+
+// Liste envoyée à l'IA : compétences (identifiant, nom, base) et catalogue numéroté.
+export function contexteIA(catalogue) {
+  const comp = COMPETENCES.map(([id, nom, base, spec]) =>
+    `${id} : ${nom}${spec ? " (avec spécialité)" : ""}, base ${base === "DEX/2" ? "DEX/2" : base === "EDU" ? "EDU" : base + " %"}`);
+  const cat = catalogue.map((o, i) => `${i + 1}. ${o.name} (${o.category || "Divers"})`);
+  return `Compétences disponibles (identifiant : nom, base) :\n${comp.join("\n")}\n\nCatalogue d'objets (numéro. nom) :\n${cat.join("\n")}`;
+}
+
+// Transforme la proposition de l'IA en fiche valide.
+// Renvoie { nom, data, objets: [{ item, quantite }], corrections: [], avertissements: [] }.
+export function depuisIA(p, catalogue) {
+  const corrections = [];
+  const avertissements = [];
+  if (!p || typeof p !== "object") throw new Error("Proposition vide.");
+  const d = nouvelleFiche();
+
+  // Identité
+  const i = p.identite || {};
+  d.identite.occupation = texteCourt(i.occupation, 80);
+  d.identite.sexe = texteCourt(i.sexe, 30);
+  d.identite.residence = texteCourt(i.residence, 80);
+  d.identite.naissance = texteCourt(i.naissance, 80);
+  let age = n(i.age);
+  if (age === null) { age = 30; corrections.push("Âge absent : 30 ans par défaut."); }
+  else if (age < 15 || age > 90) { const a = Math.min(90, Math.max(15, age)); corrections.push(`Âge ramené de ${age} à ${a} ans.`); age = a; }
+  d.identite.age = age;
+
+  // Caractéristiques
+  for (const [cle, [mini, maxi]] of Object.entries(PLAGES)) {
+    const v = n(p.carac?.[cle]);
+    const nomC = cle === "EDU" ? "ÉDU" : cle;
+    if (v === null) { d.carac[cle] = 50; corrections.push(`${nomC} absente : 50 par défaut.`); continue; }
+    const c = Math.min(maxi, Math.max(mini, v));
+    if (c !== v) corrections.push(`${nomC} ramenée de ${v} à ${c} (création : ${mini} à ${maxi}).`);
+    d.carac[cle] = c;
+  }
+
+  // Compétences
+  const parId = new Map(d.competences.map((c) => [c.id, c]));
+  const inconnues = [];
+  for (const x of Array.isArray(p.competences) ? p.competences : []) {
+    const c = parId.get(String(x?.id || ""));
+    if (!c) { if (x?.id) inconnues.push(String(x.id).slice(0, 30)); continue; }
+    let v = n(x.valeur);
+    if (v === null) continue;
+    const base = baseCompetence(c, d.carac);
+    if (c.id === "mythe" && v !== 0) { corrections.push(`Mythe de Cthulhu remis à 0 (proposé : ${v}).`); v = 0; }
+    if (v > 90) { corrections.push(`${c.nom} ramenée de ${v} à 90 %.`); v = 90; }
+    if (v < base) { corrections.push(`${c.nom} remontée à sa base (${base} %).`); v = base; }
+    c.valeur = v > base || c.id === "credit" ? v : null;
+    if (c.spec !== null && x.spec) c.spec = texteCourt(x.spec, 40);
+  }
+  if (inconnues.length) corrections.push(`Compétences inconnues ignorées : ${inconnues.join(", ")}.`);
+
+  // Points dépensés comparés au budget habituel (EDU × 4 + INT × 2).
+  const depense = d.competences.reduce((t, c) => t + (n(c.valeur) === null ? 0 : Math.max(0, n(c.valeur) - baseCompetence(c, d.carac))), 0);
+  const budget = d.carac.EDU * 4 + d.carac.INT * 2;
+  if (depense > budget * 1.1) avertissements.push(`L'IA a réparti ${depense} points de compétence pour un budget habituel d'environ ${budget} (ÉDU × 4 + INT × 2). À ajuster si tu veux coller aux règles.`);
+
+  // État de départ
+  const calc = calculer(d);
+  d.etat.pv = calc.pvMax === "" ? null : calc.pvMax;
+  d.etat.pm = calc.pmMax === "" ? null : calc.pmMax;
+  d.etat.san = d.carac.POU;
+  d.etat.chance = d.carac.Chance;
+
+  // Argent et histoire
+  const a = p.argent || {};
+  d.argent.niveau_de_vie = NIVEAUX_DE_VIE.includes(a.niveau_de_vie) ? a.niveau_de_vie : "";
+  if (a.niveau_de_vie && !d.argent.niveau_de_vie) corrections.push(`Niveau de vie « ${texteCourt(a.niveau_de_vie, 30)} » inconnu : laissé vide.`);
+  d.argent.especes = texteCourt(a.especes, 100);
+  d.argent.capital = texteCourt(a.capital, 200);
+  for (const k of CLES_HISTOIRE) d.histoire[k] = texteCourt(p.histoire?.[k], k === "description" ? 1500 : 500);
+
+  // Objets : uniquement des numéros du catalogue envoyé.
+  const objets = [];
+  const vus = new Set();
+  let ignores = 0;
+  for (const o of Array.isArray(p.objets) ? p.objets.slice(0, 20) : []) {
+    const num = n(o?.numero);
+    const item = num !== null && num >= 1 ? catalogue.at(num - 1) : undefined;
+    if (!item || vus.has(item.id)) { ignores++; continue; }
+    vus.add(item.id);
+    objets.push({ item, quantite: Math.min(10, Math.max(1, n(o.quantite) ?? 1)) });
+  }
+  if (ignores) corrections.push(`${ignores} objet${ignores > 1 ? "s" : ""} hors catalogue ou en double ignoré${ignores > 1 ? "s" : ""}.`);
+
+  let nom = texteCourt(p.nom, 100);
+  if (!nom) { nom = "Investigateur sans nom"; corrections.push("Nom absent : à renseigner."); }
+  return { nom, data: d, objets, corrections, avertissements };
+}

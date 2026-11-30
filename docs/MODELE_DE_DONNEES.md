@@ -58,8 +58,17 @@ Script : `supabase/04_journal_pnj_regles.sql`.
   simple décrit dans le script, `position`). Lecture par tous les comptes actifs, écriture par l'admin.
   Les 6 fiches de L'Appel de Cthulhu V7 sont ajoutées par le script (sans écraser les modifications).
 
+## V5 (en place) – Création de fiche par IA
+
+- `ai_generations` : une ligne par génération (`created_by`, `campaign_id`, `created_at`). Lecture par
+  l'admin seulement ; aucune règle d'écriture, seule la fonction serveur (clé de service) ajoute des lignes.
+- `ai_quota()` : renvoie `{limite: 15, utilisees, autorise}` ; le jour compte depuis minuit, heure de Paris.
+- Fonction serveur `supabase/functions/generer-fiche` : vérifie que l'appelant est admin actif et que la
+  limite n'est pas atteinte, appelle Mistral (`mistral-small-latest`) avec la clé rangée dans le secret
+  `MISTRAL_API_KEY`, puis renvoie une proposition. Le site la vérifie (`depuisIA` dans `cthulhu7.js` :
+  plages de création, compétences connues, Mythe à 0, objets du catalogue seulement) avant de l'afficher.
+  Rien n'est enregistré sans clic sur « Créer la fiche ».
+
 ## Prévu pour la suite (non codé)
 
-- **Création de fiche par IA** : fonction serveur (Supabase Edge Function) appelée par l'admin ou le
-  meneur, pour ne pas exposer de clé d'API dans le site.
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.

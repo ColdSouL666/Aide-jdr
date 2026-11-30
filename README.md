@@ -26,3 +26,5 @@ Site privé pour gérer des campagnes de jeu de rôle entre amis (fiches de pers
 | `public/js/pages-regles.js` | Fiches de règles par système (modifiables par l'admin) |
 | `public/js/mise-en-forme.js` | Mise en forme simple et sûre du texte des règles |
 | `public/js/systemes/` | Un module par système de jeu (`cthulhu7.js`) + la liste `index.js` |
+| `public/js/ia.js` | Création de personnage par IA (admin) : demande, aperçu vérifié, enregistrement |
+| `supabase/functions/generer-fiche/` | Fonction serveur qui appelle Mistral (clé dans le secret `MISTRAL_API_KEY`) |
