@@ -1,13 +1,20 @@
 // Fonction serveur « generer-fiche » (Supabase Edge Function).
 // Reçoit une description de personnage, demande une proposition de fiche à
-// Mistral et la renvoie au site SANS rien enregistrer : le site la vérifie,
+// l'IA et la renvoie au site SANS rien enregistrer : le site la vérifie,
 // l'affiche, et l'admin décide de l'enregistrer.
 //
-// Secret nécessaire (Supabase > Edge Functions > Secrets) : MISTRAL_API_KEY
+// Secret nécessaire (Supabase > Edge Functions > Secrets) : GROQ_API_KEY (gratuit,
+// utilisé en priorité) ou MISTRAL_API_KEY (offre payante).
 // Réservé à l'admin, 15 générations par jour (table ai_generations).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const MODELE = "mistral-small-latest";
+// Fournisseurs possibles (API compatibles OpenAI). Le premier dont la clé existe est utilisé.
+const FOURNISSEURS = [
+  { nom: "Groq", secret: "GROQ_API_KEY", url: "https://api.groq.com/openai/v1/chat/completions",
+    modele: "openai/gpt-oss-120b", extra: { reasoning_effort: "low" } },
+  { nom: "Mistral", secret: "MISTRAL_API_KEY", url: "https://api.mistral.ai/v1/chat/completions",
+    modele: "mistral-small-latest", extra: {} },
+];
 const LIMITE_JOUR = 15;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -68,19 +75,21 @@ Deno.serve(async (req) => {
   const contexte = String(corps.contexte || "").slice(0, 20000);
   if (description.length < 5) return reponse({ erreur: "Décris le personnage en une phrase au moins." }, 400);
 
-  const cle = Deno.env.get("MISTRAL_API_KEY");
-  if (!cle) return reponse({ erreur: "La clé Mistral n'est pas encore rangée dans Supabase (secret MISTRAL_API_KEY)." }, 503);
+  const f = FOURNISSEURS.find((x) => Deno.env.get(x.secret));
+  if (!f) return reponse({ erreur: "Aucune clé d'IA n'est rangée dans Supabase (secret GROQ_API_KEY)." }, 503);
+  const cle = Deno.env.get(f.secret)!;
 
-  // 4. Appel à Mistral (réponse JSON imposée).
+  // 4. Appel à l'IA (réponse JSON imposée).
   let r: Response;
   try {
-    r = await fetch("https://api.mistral.ai/v1/chat/completions", {
+    r = await fetch(f.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${cle}` },
       body: JSON.stringify({
-        model: MODELE,
+        model: f.modele,
+        ...f.extra,
         temperature: 0.8,
-        max_tokens: 3000,
+        max_tokens: 3500,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: CONSIGNES + "\n\n" + contexte },
@@ -89,18 +98,19 @@ Deno.serve(async (req) => {
       }),
     });
   } catch {
-    return reponse({ erreur: "Impossible de joindre Mistral. Réessaie dans un moment." }, 502);
+    return reponse({ erreur: `Impossible de joindre ${f.nom}. Réessaie dans un moment.` }, 502);
   }
   if (!r.ok) {
     const detail = await r.text().catch(() => "");
-    console.error("Mistral", r.status, detail.slice(0, 500));
-    const message = r.status === 401 ? "La clé Mistral est refusée : vérifie le secret MISTRAL_API_KEY."
-      : r.status === 429 ? "Mistral est saturé ou la limite gratuite est atteinte. Réessaie dans une minute."
-      : "Mistral n'a pas pu répondre. Réessaie.";
+    console.error(f.nom, r.status, detail.slice(0, 500));
+    const message = r.status === 401 ? `La clé ${f.nom} est refusée : vérifie le secret ${f.secret}.`
+      : r.status === 402 ? `${f.nom} demande une offre active sur le compte (abonnement ou crédit).`
+      : r.status === 429 ? `${f.nom} est saturé ou la limite gratuite est atteinte. Réessaie dans une minute.`
+      : `${f.nom} n'a pas pu répondre. Réessaie.`;
     return reponse({ erreur: message }, 502);
   }
 
-  // La génération compte dès que Mistral a répondu.
+  // La génération compte dès que l'IA a répondu.
   await sbService.from("ai_generations").insert({
     created_by: u.user.id,
     campaign_id: /^[0-9a-f-]{36}$/i.test(corps.campaign_id || "") ? corps.campaign_id : null,

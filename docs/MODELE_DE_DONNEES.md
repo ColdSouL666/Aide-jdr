@@ -64,8 +64,9 @@ Script : `supabase/04_journal_pnj_regles.sql`.
   l'admin seulement ; aucune règle d'écriture, seule la fonction serveur (clé de service) ajoute des lignes.
 - `ai_quota()` : renvoie `{limite: 15, utilisees, autorise}` ; le jour compte depuis minuit, heure de Paris.
 - Fonction serveur `supabase/functions/generer-fiche` : vérifie que l'appelant est admin actif et que la
-  limite n'est pas atteinte, appelle Mistral (`mistral-small-latest`) avec la clé rangée dans le secret
-  `MISTRAL_API_KEY`, puis renvoie une proposition. Le site la vérifie (`depuisIA` dans `cthulhu7.js` :
+  limite n'est pas atteinte, appelle l'IA puis renvoie une proposition. Fournisseur : Groq gratuit
+  (`openai/gpt-oss-120b`, secret `GROQ_API_KEY`) en priorité, sinon Mistral (`mistral-small-latest`,
+  secret `MISTRAL_API_KEY`, offre payante depuis la fin de l'offre gratuite). Le site la vérifie (`depuisIA` dans `cthulhu7.js` :
   plages de création, compétences connues, Mythe à 0, objets du catalogue seulement) avant de l'afficher.
   Rien n'est enregistré sans clic sur « Créer la fiche ».
 
