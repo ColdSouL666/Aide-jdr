@@ -1,5 +1,5 @@
 // Création d'un personnage par IA (admin seulement).
-// L'IA (Mistral, via la fonction serveur « generer-fiche ») propose une fiche ;
+// L'IA (Groq ou Mistral, via la fonction serveur « generer-fiche ») propose une fiche ;
 // le module du système la vérifie ; l'admin relit puis enregistre.
 import { sb } from "./supabase.js";
 import { naviguer } from "./state.js";
@@ -53,7 +53,7 @@ export async function ouvrirCreationIA({ c, membres, systeme }) {
             <span class="compteur-ia" id="compteur-ia"></span>
           </div>
           <p class="aide">L'IA propose, le site vérifie les règles et le catalogue, puis tu relis avant d'enregistrer.
-            N'écris pas d'informations personnelles : le texte est envoyé à Mistral.</p>
+            N'écris pas d'informations personnelles : le texte est envoyé au service d'IA (Groq).</p>
           <p class="message" id="msg-ia" hidden></p>
         </form>
         <div id="apercu-ia"></div>

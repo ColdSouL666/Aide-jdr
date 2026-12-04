@@ -13,7 +13,7 @@ export function verifier({ data, error }) {
 export async function chargerCampagne(id) {
   const moi = etat.profil;
   const c = verifier(await sb.from("campaigns")
-    .select("id, name, system_id, game_systems(name, theme)").eq("id", id).maybeSingle());
+    .select("id, name, system_id, show_reminders, game_systems(name, theme)").eq("id", id).maybeSingle());
   if (!c) {
     render(`<section class="carte"><h1>Campagne introuvable</h1>
       <p>Elle n'existe pas ou tu n'en fais pas partie.</p><p><a href="#/">Retour</a></p></section>`);
@@ -33,7 +33,8 @@ export async function chargerCampagne(id) {
 }
 
 // Barre d'onglets en haut des pages d'une campagne.
-export function ongletsCampagne(c, actif) {
+// gere : afficher l'onglet « Écran » (meneur et admin).
+export function ongletsCampagne(c, actif, gere = false) {
   const o = (cle, lien, texte) =>
     `<a href="${lien}" class="${cle === actif ? "actif" : ""}" ${cle === actif ? 'aria-current="page"' : ""}>${texte}</a>`;
   return `
@@ -45,6 +46,7 @@ export function ongletsCampagne(c, actif) {
       ${o("journal", `#/campagne/${esc(c.id)}/journal`, "Journal")}
       ${o("pnj", `#/campagne/${esc(c.id)}/pnj`, "PNJ &amp; lieux")}
       ${o("regles", `#/campagne/${esc(c.id)}/regles`, "Règles")}
+      ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, "🛡 Écran") : ""}
     </nav>
   </div>`;
 }

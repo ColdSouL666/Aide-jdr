@@ -70,6 +70,22 @@ Script : `supabase/04_journal_pnj_regles.sql`.
   plages de création, compétences connues, Mythe à 0, objets du catalogue seulement) avant de l'afficher.
   Rien n'est enregistré sans clic sur « Créer la fiche ».
 
+## V6 (en place) – Mémos de règles, import de PNJ, écran du meneur
+
+- `campaigns.show_reminders` : rappels de règles affichés sur les fiches (par défaut oui). Changé par
+  `set_campaign_reminders(campagne, oui/non)`, réservé au meneur et à l'admin.
+- `adjust_character_state(fiche, clé, écart)` et `set_character_flag(fiche, clé, oui/non)` : modifient
+  une valeur de `data.etat` (PV, PM, SAN, Chance, ou une case blessure/folie) sans réécrire toute la fiche.
+  Elles passent par les règles habituelles (admin, meneur, propriétaire).
+- La table `characters` est publiée en temps réel (`supabase_realtime`) : la fiche ouverte et l'écran du
+  meneur se mettent à jour quand un autre appareil la modifie. Seul un changement d'état est fusionné
+  automatiquement si la personne a des modifications en cours ; sinon un message la prévient.
+- Mémos : aucune table ajoutée, ils affichent des passages (titres « ## ») des fiches `rules_sheets`
+  (table de correspondance `MEMOS` dans `cthulhu7.js`).
+- Import / export de PNJ et lieux : format texte décrit dans `public/js/import-pnj.js`, écrit dans
+  `campaign_cards` et `campaign_card_secrets`. La fonction serveur `generer-fiche` a un mode `pnj`
+  (admin, même limite quotidienne) qui propose des fiches à relire avant import.
+
 ## Prévu pour la suite (non codé)
 
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.

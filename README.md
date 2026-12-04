@@ -28,3 +28,6 @@ Site privé pour gérer des campagnes de jeu de rôle entre amis (fiches de pers
 | `public/js/systemes/` | Un module par système de jeu (`cthulhu7.js`) + la liste `index.js` |
 | `public/js/ia.js` | Création de personnage par IA (admin) : demande, aperçu vérifié, enregistrement |
 | `supabase/functions/generer-fiche/` | Fonction serveur qui appelle l'IA (Groq gratuit via `GROQ_API_KEY`, sinon Mistral via `MISTRAL_API_KEY`) |
+| `public/js/memos.js` | Mémos de règles (panneau) et rappels automatiques sur la fiche |
+| `public/js/pages-ecran.js` | Écran du meneur : état de tous les personnages, en direct |
+| `public/js/import-pnj.js` | Format texte d'import / export des PNJ et lieux |
