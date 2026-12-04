@@ -117,7 +117,7 @@ export async function pageCampagne(id) {
     (m.profiles && !m.profiles.is_active ? ` <small>(désactivé)</small>` : "");
 
   render(`
-  ${ongletsCampagne(c, "campagne")}
+  ${ongletsCampagne(c, "campagne", peutGererJoueurs)}
   <section class="carte fiche-campagne">
     <p class="tampon">${esc(c.game_systems?.name || c.system_id)}</p>
     ${monRole ? `<p>Ton rôle : <span class="badge role-${monRole}">${nomRole(monRole)}</span></p>` : ""}

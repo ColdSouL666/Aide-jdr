@@ -162,7 +162,7 @@ legend small { font-weight: normal; color: var(--encre-douce); }
 .en-ligne { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .en-ligne > input, .en-ligne > select { flex: 1 1 220px; }
 
-button, a.bouton {
+button, a.bouton, label.bouton {
   font: inherit;
   cursor: pointer;
   border-radius: var(--rayon);
@@ -173,7 +173,7 @@ button, a.bouton {
 }
 button:disabled { opacity: .55; cursor: default; }
 button.principal, a.bouton.principal { background: var(--accent); color: var(--accent-texte); }
-button.secondaire, a.bouton.secondaire { background: var(--papier); }
+button.secondaire, a.bouton.secondaire, label.bouton.secondaire { background: var(--papier); }
 button.petit, a.bouton.petit { padding: 4px 10px; font-size: .9rem; }
 button.danger { background: #a3241a; border-color: #a3241a; color: #fff; }
 button.danger-leger { border-color: #a3241a; color: #a3241a; margin-top: 12px; }
@@ -652,3 +652,74 @@ p.liens-pnj { display: flex; margin-top: 4px; }
 .actions-ia { position: sticky; bottom: -16px; background: var(--papier); padding: 8px 0; }
 #creer-ia { margin-top: 6px; }
 @media (max-width: 600px) { .liste-ia { columns: 1; } }
+
+/* --- V6 : mémos de règles, rappels -------------------------------------- */
+.memo-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.45em; height: 1.45em; min-height: 0; padding: 0; margin-left: 4px; vertical-align: middle;
+  border-radius: 50%; border: 1px solid var(--encre-douce); background: transparent; color: var(--encre-douce);
+  font: 700 .8rem/1 var(--police-texte); cursor: pointer;
+}
+.memo-btn:hover, .memo-btn:focus-visible { background: var(--accent); border-color: var(--accent); color: var(--accent-texte); }
+h2 .memo-btn { font-size: .75rem; }
+.panneau-memo .panneau-corps { padding-top: 8px; }
+.memo-passage + .memo-passage { border-top: 1px solid var(--trait); margin-top: 14px; padding-top: 6px; }
+.memo-source { font-family: var(--police-titre); color: var(--accent); margin: 8px 0 4px; }
+.rappels:empty { display: none; }
+.rappels { display: grid; gap: 6px; margin: 8px 0 12px; }
+.rappel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  border: 1px solid #a8741a; border-left-width: 5px; background: #fbf0d6; color: #3a2a10;
+  padding: 6px 10px; border-radius: var(--rayon); font-size: .92rem;
+}
+.rappel-texte { flex: 1 1 240px; }
+.rappel-actions { display: flex; gap: 6px; margin-left: auto; }
+.vient-de-changer { outline: 3px solid #a8741a; outline-offset: 1px; transition: outline-color .4s; }
+
+/* --- V6 : écran du meneur ------------------------------------------------ */
+.barre-ecran { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.barre-ecran h2 { margin: 0; }
+.grille-ecran { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+.carte-ecran { border: 1px solid var(--trait); border-top: 4px solid var(--encre-douce); background: var(--papier);
+  border-radius: var(--rayon); padding: 10px 12px; box-shadow: var(--ombre); min-width: 0; }
+.carte-ecran.en-alerte { border-top-color: var(--accent); }
+.carte-ecran header h2 { margin: 0; font-size: 1.15rem; border: 0; }
+.carte-ecran header p { margin: 2px 0 8px; font-size: .88rem; }
+.jauges-ecran { display: grid; gap: 4px; }
+.jauge-ecran { display: grid; grid-template-columns: 4.2em auto 1fr; align-items: center; gap: 6px; }
+.jauge-ecran .jauge-nom { font-family: var(--police-titre); }
+.jauge-ecran.basse .jauge-nom { color: var(--accent); font-weight: 700; }
+.jauge-commandes { display: inline-flex; align-items: center; gap: 4px; }
+.jauge-commandes button { min-width: 2.2em; font-size: 1.05rem; padding: 2px 0; }
+.jauge-commandes input { width: 3.6em; text-align: center; padding: 3px 2px; font-size: 1.05rem; }
+.jauge-ecran .jauge-max { color: var(--encre-douce); font-size: .9rem; }
+.etats-ecran { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.pastille { font-size: .78rem; padding: 2px 8px; min-height: 0; border-radius: 999px; border: 1px solid var(--trait);
+  background: transparent; color: var(--encre-douce); cursor: pointer; }
+.pastille.active { background: var(--accent); border-color: var(--accent); color: var(--accent-texte); }
+.competences-ecran { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .86rem; margin: 6px 0 2px; }
+.competences-ecran strong { font-family: var(--police-titre); }
+.carte-ecran .rappels { margin: 8px 0 0; }
+.carte-ecran .rappel { font-size: .84rem; }
+
+/* --- V6 : import / export de PNJ et lieux ------------------------------- */
+.page-import textarea { font-family: ui-monospace, "Courier New", monospace; font-size: .9rem; }
+.page-import label.fichier { cursor: pointer; }
+.exemple-import { background: rgba(0, 0, 0, .04); padding: 8px 10px; white-space: pre-wrap; font-size: .85rem; }
+.ia-pnj { border: 1px dashed var(--trait); padding: 6px 12px; margin: 8px 0 14px; border-radius: var(--rayon); }
+.ia-pnj summary { cursor: pointer; font-weight: 600; }
+.apercu-import { border-top: 2px solid var(--encre); margin-top: 14px; padding-top: 8px; }
+.liste-import { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.ligne-import { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; border: 1px solid var(--trait);
+  padding: 6px 10px; border-radius: var(--rayon); background: var(--papier); }
+.ligne-import.ignoree { opacity: .55; }
+.import-nom { flex: 1 1 220px; }
+.import-nom small { color: var(--encre-douce); margin-left: 6px; }
+.import-infos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.import-infos select { width: auto; font-size: .85rem; padding: 2px 4px; }
+.avertissements-import { flex: 1 1 100%; margin: 0; padding-left: 18px; font-size: .85rem; color: #8a5a10; }
+#texte-export { font-family: ui-monospace, "Courier New", monospace; font-size: .85rem; }
+@media (max-width: 600px) {
+  .grille-ecran { grid-template-columns: 1fr; }
+  .rappel-actions { margin-left: 0; }
+}

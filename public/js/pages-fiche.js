@@ -4,6 +4,7 @@ import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
 import * as inv from "./inventaire.js";
+import { ouvrirMemo, fermerMemo, afficherRappels } from "./memos.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -21,7 +22,7 @@ function ecrire(obj, chemin, valeur) {
 export async function pageFiche(id) {
   const moi = etat.profil;
   const fiche = verifier(await sb.from("characters")
-    .select("id, name, campaign_id, owner_id, system_id, is_public, status, data, updated_at, campaigns(name), proprietaire:profiles!characters_owner_id_fkey(username)")
+    .select("id, name, campaign_id, owner_id, system_id, is_public, status, data, updated_at, campaigns(name, show_reminders), proprietaire:profiles!characters_owner_id_fkey(username)")
     .eq("id", id).maybeSingle());
   if (!fiche) {
     render(`<section class="carte"><h1>Fiche introuvable</h1>
@@ -48,6 +49,33 @@ export async function pageFiche(id) {
   };
   let versionChargee = fiche.updated_at;
   let modifie = false;
+  let enregistrementEnCours = false;
+  // Dernière version connue de la base (pour fusionner les changements faits ailleurs).
+  let base = { name: fiche.name, is_public: fiche.is_public, status: fiche.status, owner_id: fiche.owner_id,
+    data: structuredClone(local.data) };
+
+  // Mémos et rappels de règles (V6).
+  const lienRegles = `#/campagne/${fiche.campaign_id}/regles`;
+  const rappelsActifs = fiche.campaigns?.show_reminders !== false && !!systeme?.rappels;
+  let rappels = [];
+  const etatConnu = { ...(local.data.etat || {}) };
+  const suivi = { sanDebut: local.data.etat?.san, perteSan: 0 };
+  function montrerRappels() {
+    afficherRappels(document.getElementById("rappels"), rappels, {
+      systemId: fiche.system_id, lienRegles, fermer: (cle) => { rappels = rappels.filter((r) => r.cle !== cle); },
+    });
+  }
+  function noterChangementEtat(cle, valeur) {
+    const avant = etatConnu[cle];
+    etatConnu[cle] = valeur;
+    if (!rappelsActifs || !["pv", "san", "chance"].includes(cle)) return;
+    const a = Number(avant), b = Number(valeur);
+    if (cle === "san" && avant != null && avant !== "" && valeur != null && valeur !== "" && b < a) suivi.perteSan += a - b;
+    const nouveaux = systeme.rappels(cle, avant, valeur, local.data, suivi);
+    if (!nouveaux.length) return;
+    rappels = [...rappels.filter((r) => !nouveaux.some((x) => x.cle === r.cle)), ...nouveaux];
+    montrerRappels();
+  }
 
   const nomProprio = (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username
     || (uid === fiche.owner_id ? fiche.proprietaire?.username : null);
@@ -102,6 +130,7 @@ export async function pageFiche(id) {
     render(`
     <article class="dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
+      <div id="rappels" class="rappels" aria-live="polite"></div>
       <div id="corps-fiche">${systeme
         ? systeme.afficher(local.data, peutModifier, {
             armesInventaire: inv.armesInventaire(objets),
@@ -117,6 +146,7 @@ export async function pageFiche(id) {
     </div>` : ""}`);
     window.scrollTo(0, y);
     brancher();
+    montrerRappels();
   }
 
   function marquerModifie() {
@@ -134,8 +164,11 @@ export async function pageFiche(id) {
     bouton.disabled = true;
     const maj = { name: local.name.trim(), is_public: local.is_public, status: local.status, data: local.data };
     if (peutGerer) maj.owner_id = local.owner_id || null;
+    const copie = structuredClone({ ...local, ...maj, owner_id: maj.owner_id ?? local.owner_id });
+    enregistrementEnCours = true;
     const { data, error } = await sb.from("characters").update(maj)
       .eq("id", id).eq("updated_at", versionChargee).select("updated_at");
+    enregistrementEnCours = false;
     if (error) { bouton.disabled = false; return message(zone, traduireErreur(error)); }
     if (!data.length) {
       bouton.disabled = false;
@@ -143,6 +176,7 @@ export async function pageFiche(id) {
         "Copie tes changements de côté, puis recharge la page pour voir sa version.");
     }
     versionChargee = data[0].updated_at;
+    base = { name: copie.name, is_public: copie.is_public, status: copie.status, owner_id: copie.owner_id, data: copie.data };
     modifie = false;
     message(zone, "");
     const e = document.getElementById("etat-sauvegarde");
@@ -165,6 +199,16 @@ export async function pageFiche(id) {
       ecrire(local.data, el.dataset.path, v);
       marquerModifie();
       systeme?.rafraichirCalculs(racine, local.data);
+    }));
+    // Rappels : seulement quand la saisie est terminée (sortie du champ, Entrée).
+    racine.querySelectorAll('[data-path^="etat."]').forEach((el) => el.addEventListener("change", () => {
+      const cle = el.dataset.path.slice(5);
+      noterChangementEtat(cle, local.data.etat[cle]);
+    }));
+    racine.querySelectorAll("[data-memo]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      const memo = systeme?.MEMOS?.[b.dataset.memo];
+      if (memo) ouvrirMemo({ systemId: fiche.system_id, memo, lienRegles });
     }));
 
     systeme?.brancherActions(racine, local.data, () => { marquerModifie(); afficherTout(); });
@@ -199,7 +243,61 @@ export async function pageFiche(id) {
 
   // Évite de perdre des modifications en quittant la page.
   etat.nonEnregistre = () => modifie;
-  etat.nettoyage = () => { document.removeEventListener("keydown", raccourci); inv.fermerPanneau(); };
+  // Mise à jour en direct (V6) : le meneur change les PV depuis son écran, ou
+  // le joueur modifie sa fiche sur un autre appareil.
+  const meme = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  async function recevoir() {
+    if (enregistrementEnCours) return;
+    // On relit la fiche (le message reçu sert seulement de signal).
+    const { data: ligne } = await sb.from("characters")
+      .select("name, is_public, status, owner_id, data, updated_at").eq("id", id).maybeSingle();
+    if (!ligne || enregistrementEnCours || ligne.updated_at === versionChargee) return;
+    const distant = {
+      name: ligne.name, is_public: ligne.is_public, status: ligne.status, owner_id: ligne.owner_id,
+      data: systeme ? systeme.completer(ligne.data) : ligne.data,
+    };
+    const sansEtat = (x) => ({ ...x, data: { ...x.data, etat: undefined } });
+    const zone = document.getElementById("msg");
+    if (meme(sansEtat(distant), sansEtat(base))) {
+      // Seul l'état (PV, SAN…) a changé : on l'applique sans toucher au reste.
+      const racine = document.getElementById("app");
+      for (const [cle, valeur] of Object.entries(distant.data.etat || {})) {
+        if (meme(valeur, base.data.etat?.[cle])) continue;
+        local.data.etat[cle] = valeur;
+        const champ = racine.querySelector(`[data-path="etat.${cle}"]`);
+        if (champ) {
+          if (champ.type === "checkbox") champ.checked = !!valeur; else champ.value = valeur ?? "";
+          champ.classList.add("vient-de-changer");
+          setTimeout(() => champ.classList.remove("vient-de-changer"), 2500);
+        }
+        noterChangementEtat(cle, valeur);
+      }
+      base = distant;
+      versionChargee = ligne.updated_at;
+      systeme?.rafraichirCalculs(racine, local.data);
+      return;
+    }
+    if (!modifie) {
+      Object.assign(local, structuredClone(distant));
+      base = distant;
+      versionChargee = ligne.updated_at;
+      Object.assign(etatConnu, local.data.etat || {});
+      afficherTout();
+      message(document.getElementById("msg"), "La fiche vient d'être modifiée ailleurs : elle est à jour.", "succes");
+      return;
+    }
+    message(zone, "Quelqu'un d'autre vient de modifier cette fiche. Copie tes changements de côté, " +
+      "puis recharge la page pour voir sa version.");
+  }
+  const canal = sb.channel("fiche-" + id)
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "characters", filter: `id=eq.${id}` },
+      () => recevoir())
+    .subscribe();
+
+  etat.nettoyage = () => {
+    document.removeEventListener("keydown", raccourci); inv.fermerPanneau(); fermerMemo();
+    sb.removeChannel(canal);
+  };
 
   afficherTout();
 }

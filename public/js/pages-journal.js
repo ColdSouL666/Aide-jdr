@@ -37,7 +37,7 @@ export async function pageJournal(campagneId, vue, action) {
   const horsSeance = vue === HORS_SEANCE || (!courante && vue !== "nouveau");
   const edition = gere && (vue === "nouveau" || (courante && action === "modifier"));
   if (vue && vue !== HORS_SEANCE && vue !== "nouveau" && !courante) {
-    render(`${ongletsCampagne(c, "journal")}<section class="carte"><p class="vide">Ce compte rendu n'existe pas ou n'est pas encore publié.</p>
+    render(`${ongletsCampagne(c, "journal", gere)}<section class="carte"><p class="vide">Ce compte rendu n'existe pas ou n'est pas encore publié.</p>
       <p><a href="#${base}">Retour au journal</a></p></section>`);
     return;
   }
@@ -168,7 +168,7 @@ export async function pageJournal(campagneId, vue, action) {
     </section>`;
 
   render(`
-  ${ongletsCampagne(c, "journal")}
+  ${ongletsCampagne(c, "journal", gere)}
   <section class="carte journal">
     <div class="deux-colonnes">
       ${sommaire}

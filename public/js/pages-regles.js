@@ -66,7 +66,7 @@ export async function pageRegles(p = {}) {
     </article>`;
 
   render(`
-  ${ctx ? ongletsCampagne(ctx.c, "regles") : ""}
+  ${ctx ? ongletsCampagne(ctx.c, "regles", ctx.gere) : ""}
   <section class="carte page-regles">
     ${ctx ? "" : `<h1>Règles</h1>`}
     <p class="tampon">${esc(systeme?.name || systemeId)} — aide-mémoire</p>

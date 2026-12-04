@@ -144,6 +144,79 @@ export function calculer(d) {
   };
 }
 
+// --- Mémos de règles (V6) ----------------------------------------------
+// Pour chaque partie de la fiche : les passages des fiches de règles à
+// montrer (slug de la fiche, titres « ## » ; null = introduction).
+export const MEMOS = {
+  caracs: { titre: "Caractéristiques et jets", passages: [{ slug: "jets-et-difficulte", titres: [null, "Qui fixe"] }] },
+  pv: { titre: "Points de vie et blessures", passages: [{ slug: "blessures-et-soins", titres: [null, "Blessure grave", "Tomber à 0", "Soigner"] }] },
+  san: { titre: "Santé mentale", passages: [{ slug: "sante-mentale-et-folie", titres: ["Le jet de Santé", "Folie temporaire", "Folie durable"] }] },
+  chance: { titre: "Chance", passages: [{ slug: "chance", titres: [] }] },
+  etats: { titre: "Blessures et folie", passages: [
+    { slug: "blessures-et-soins", titres: ["Blessure grave", "Tomber à 0"] },
+    { slug: "sante-mentale-et-folie", titres: ["Folie temporaire", "Folie durable", "L'accès de folie"] }] },
+  competences: { titre: "Jets de compétence", passages: [
+    { slug: "jets-et-difficulte", titres: [null, "Dés bonus", "Forcer un jet", "Jet opposé"] },
+    { slug: "experience", titres: ["La phase d'expérience"] }] },
+  armes: { titre: "Combat", passages: [{ slug: "initiative-et-combat", titres: [null, "Un round", "Dégâts", "Armes à feu"] }] },
+};
+const aide = (cle) => `<button type="button" class="memo-btn" data-memo="${cle}" title="Rappel de règle" aria-label="Rappel de règle : ${esc(MEMOS[cle].titre)}">?</button>`;
+
+// Rappels automatiques quand une valeur d'état change.
+// avant / apres : valeurs de d.etat ; suivi : { sanDebut, perteSan } (depuis l'ouverture).
+export function rappels(cle, avant, apres, d, suivi = {}) {
+  const a = n(avant), b = n(apres);
+  if (a === null || b === null || a === b) return [];
+  const calc = calculer(d);
+  const sortie = [];
+  if (cle === "pv" && b < a) {
+    const perte = a - b;
+    const seuil = calc.pvMax === "" ? null : Math.ceil(calc.pvMax / 2);
+    if (b === 0) sortie.push({ cle: "pv0", memo: MEMOS.pv,
+      texte: "0 point de vie : le personnage tombe. Avec une blessure grave, il est mourant (jet de CON chaque round)." });
+    else if (seuil !== null && perte >= seuil) sortie.push({ cle: "bg", memo: MEMOS.pv,
+      texte: `Perte de ${perte} PV en une fois (moitié des PV max ou plus) : c'est une blessure grave. Jet de CON pour ne pas s'évanouir.` });
+  }
+  if (cle === "san" && b < a) {
+    const perte = a - b;
+    if (perte >= 5) sortie.push({ cle: "san5", memo: MEMOS.san,
+      texte: `Perte de ${perte} SAN d'un coup : jet d'INT. Réussi, le personnage comprend trop bien… folie temporaire.` });
+    const debut = n(suivi.sanDebut);
+    if (debut !== null && debut > 0 && (suivi.perteSan || 0) >= Math.ceil(debut / 5)) sortie.push({ cle: "sanj", memo: MEMOS.san,
+      texte: `${suivi.perteSan} SAN perdus depuis l'ouverture de la fiche (un cinquième ou plus) : si c'est la même journée de jeu, folie durable.` });
+  }
+  if (cle === "chance" && b < a) sortie.push({ cle: "chance", memo: MEMOS.chance,
+    texte: `${a - b} point${a - b > 1 ? "s" : ""} de Chance dépensé${a - b > 1 ? "s" : ""} : la Chance ne remonte qu'à la phase d'expérience.` });
+  return sortie;
+}
+
+// --- Écran du meneur (V6) ---------------------------------------------
+const COMPETENCES_ECRAN = ["toc", "ecouter", "psychologie", "esquive", "bibliotheque", "discretion", "persuasion", "premiers_soins"];
+const COURT = { toc: "TOC", ecouter: "Écouter", psychologie: "Psycho.", esquive: "Esquive", bibliotheque: "Biblio.",
+  discretion: "Discrétion", persuasion: "Persuasion", premiers_soins: "Premiers soins" };
+// Résumé d'une fiche pour l'écran du meneur.
+export function resumeEcran(d) {
+  const calc = calculer(d);
+  const e = d.etat;
+  const comp = (id) => d.competences.find((c) => c.id === id);
+  return {
+    sousTitre: [d.identite.occupation, n(d.identite.age) !== null ? `${n(d.identite.age)} ans` : ""].filter(Boolean).join(", "),
+    jauges: [
+      { cle: "pv", nom: "PV", valeur: n(e.pv), max: calc.pvMax === "" ? null : calc.pvMax, memo: "pv" },
+      { cle: "pm", nom: "PM", valeur: n(e.pm), max: calc.pmMax === "" ? null : calc.pmMax },
+      { cle: "san", nom: "SAN", valeur: n(e.san), max: calc.sanMax, memo: "san" },
+      { cle: "chance", nom: "Chance", valeur: n(e.chance), max: null, memo: "chance" },
+    ],
+    etats: ETATS.map(([cle, nom]) => ({ cle, nom, actif: !!e[cle] })),
+    competences: [
+      ...COMPETENCES_ECRAN.map((id) => comp(id)).filter(Boolean)
+        .map((c) => ({ nom: COURT[c.id] || c.nom, valeur: valeurCompetence(c, d.carac) })),
+      { nom: "Mythe", valeur: valeurCompetence(comp("mythe") || { base: 0 }, d.carac) },
+    ],
+    derives: `Mvt ${calc.mov || "?"} · Impact ${calc.impact || "?"} · Carrure ${calc.carrure || "?"}`,
+  };
+}
+
 // --- Affichage --------------------------------------------------------
 
 const attrs = (path, ed) => `data-path="${path}" ${ed ? "" : "disabled"}`;
@@ -177,11 +250,11 @@ function blocCaracs(d, ed) {
     <div class="carac" title="${nom}">
       <span class="carac-nom">${cle === "EDU" ? "ÉDU" : cle}</span>
       ${nombre("carac." + cle, c[cle], ed, `aria-label="${nom}"`)}
-      <span class="carac-div"><span data-calc="demi:${cle}">${moitie(c[cle])}</span><span data-calc="cinq:${cle}">${cinquieme(c[cle])}</span></span>
+      <span class="carac-div" title="Difficile (moitié) · Extrême (cinquième)"><span data-calc="demi:${cle}">${moitie(c[cle])}</span><span data-calc="cinq:${cle}">${cinquieme(c[cle])}</span></span>
     </div>`;
   return `
   <section class="bloc bloc-caracs">
-    <h2>Caractéristiques</h2>
+    <h2>Caractéristiques ${aide("caracs")}</h2>
     <div class="caracs">${CARACS.map(([k, nom]) => carte(k, nom)).join("")}${carte("Chance", "Chance")}</div>
   </section>`;
 }
@@ -189,20 +262,20 @@ function blocCaracs(d, ed) {
 function blocEtat(d, ed) {
   const calc = calculer(d);
   const e = d.etat;
-  const jauge = (cle, nom, max) => `
+  const jauge = (cle, nom, max, memo) => `
     <div class="jauge">
-      <span class="jauge-nom">${nom}</span>
+      <span class="jauge-nom">${nom}${memo ? " " + aide(memo) : ""}</span>
       <span class="jauge-valeurs">${nombre("etat." + cle, e[cle], ed, `aria-label="${nom} actuels"`)}
         <span class="jauge-max">/ <span data-calc="${max}">${calc[max] ?? ""}</span></span></span>
     </div>`;
   return `
   <section class="bloc bloc-etat">
-    <h2>État</h2>
+    <h2>État ${aide("etats")}</h2>
     <div class="jauges">
-      ${jauge("pv", "Points de vie", "pvMax")}
+      ${jauge("pv", "Points de vie", "pvMax", "pv")}
       ${jauge("pm", "Points de magie", "pmMax")}
-      ${jauge("san", "Santé mentale", "sanMax")}
-      <div class="jauge"><span class="jauge-nom">Chance</span>
+      ${jauge("san", "Santé mentale", "sanMax", "san")}
+      <div class="jauge"><span class="jauge-nom">Chance ${aide("chance")}</span>
         <span class="jauge-valeurs">${nombre("etat.chance", e.chance, ed, 'aria-label="Chance actuelle"')}</span></div>
     </div>
     <dl class="derives">
@@ -230,7 +303,7 @@ function blocCompetences(d, ed) {
         <small class="base">(<span data-calc="base:${i}">${baseCompetence(c, d.carac)}</span>%)</small>
       </span>
       ${nombre(`competences.${i}.valeur`, c.valeur, ed, `class="valeur" placeholder="${baseCompetence(c, d.carac)}" aria-label="Valeur ${esc(c.nom)}"`)}
-      <span class="competence-div"><span data-calc="cdemi:${i}">${Math.floor(v / 2)}</span><span data-calc="ccinq:${i}">${Math.floor(v / 5)}</span></span>
+      <span class="competence-div" title="Normale ${v} · Difficile ${Math.floor(v / 2)} · Extrême ${Math.floor(v / 5)}"><span data-calc="cdemi:${i}">${Math.floor(v / 2)}</span><span data-calc="ccinq:${i}">${Math.floor(v / 5)}</span></span>
       ${perso && ed ? `<button type="button" class="petit retirer-ligne" data-retirer-competence="${i}" aria-label="Retirer">✕</button>` : ""}
     </li>`;
   };
@@ -238,7 +311,7 @@ function blocCompetences(d, ed) {
     .sort((a, b) => a[0].nom.localeCompare(b[0].nom, "fr"));
   return `
   <section class="bloc bloc-competences">
-    <h2>Compétences</h2>
+    <h2>Compétences ${aide("competences")}</h2>
     <p class="aide">Indique la valeur totale de chaque compétence. Vide = valeur de base. ☐ = cochée en cours de partie (phase d'expérience).</p>
     <ul class="competences">${ordre.map(([c, i]) => ligne(c, i)).join("")}</ul>
     ${ed ? `<button type="button" class="secondaire" id="ajout-competence">+ Ajouter une compétence</button>` : ""}
@@ -250,7 +323,7 @@ function blocArmes(d, ed, armesInv = []) {
     ["attaques", "Att./round"], ["munitions", "Munitions"], ["panne", "Panne"]];
   return `
   <section class="bloc bloc-armes">
-    <h2>Armes</h2>
+    <h2>Armes ${aide("armes")}</h2>
     <div class="tableau-defilant"><table class="table-armes">
       <thead><tr>${cols.map(([, t]) => `<th>${t}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead>
       <tbody>${d.armes.map((a, i) => `<tr>${cols.map(([k, t]) =>

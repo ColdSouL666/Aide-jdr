@@ -45,6 +45,24 @@ Règles de création à respecter :
 - niveau_de_vie parmi : Sans le sou, Pauvre, Modeste, Aisé, Riche, Très riche.
 - Textes en français, courts (2 à 4 phrases pour la description, une phrase pour les autres).`;
 
+// Mode « pnj » (V6) : PNJ et lieux d'un scénario, relus avant import.
+const CONSIGNES_PNJ = `Tu aides le meneur d'une partie de L'Appel de Cthulhu (7e édition, années 1920 sauf indication contraire) à préparer un scénario.
+Propose des PNJ (personnages non joueurs) et des lieux à partir de sa demande.
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme :
+{
+  "cartes": [
+    { "type": "lieu", "nom": "", "sous_titre": "ville ou adresse", "statut": "À explorer", "description": "", "secret": "" },
+    { "type": "pnj", "nom": "", "sous_titre": "rôle ou profession", "statut": "Vivant", "lieu": "nom d'un lieu", "description": "", "secret": "" }
+  ]
+}
+Règles :
+- 3 à 12 fiches au total, sauf si la demande précise un nombre (15 au plus).
+- "description" : ce que les investigateurs peuvent apprendre ou voir, 1 à 3 phrases, sans rien dévoiler du mystère.
+- "secret" : ce que seul le meneur doit savoir (motivations, liens avec le mythe, indices), 1 à 3 phrases.
+- "lieu" d'un PNJ : le nom exact d'un lieu de ta liste ou d'un lieu déjà présent dans la campagne, sinon laisse vide.
+- Ne recrée pas une fiche déjà présente dans la campagne.
+- Noms et textes en français, cohérents avec l'époque.`;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return reponse({ erreur: "Méthode non autorisée." }, 405);
@@ -69,11 +87,12 @@ Deno.serve(async (req) => {
   }
 
   // 3. Demande.
-  let corps: { description?: string; campaign_id?: string; contexte?: string };
+  let corps: { description?: string; campaign_id?: string; contexte?: string; mode?: string };
   try { corps = await req.json(); } catch { return reponse({ erreur: "Demande illisible." }, 400); }
   const description = String(corps.description || "").trim().slice(0, 1000);
   const contexte = String(corps.contexte || "").slice(0, 20000);
-  if (description.length < 5) return reponse({ erreur: "Décris le personnage en une phrase au moins." }, 400);
+  const modePnj = corps.mode === "pnj";
+  if (description.length < 5) return reponse({ erreur: modePnj ? "Décris le scénario en une phrase au moins." : "Décris le personnage en une phrase au moins." }, 400);
 
   const f = FOURNISSEURS.find((x) => Deno.env.get(x.secret));
   if (!f) return reponse({ erreur: "Aucune clé d'IA n'est rangée dans Supabase (secret GROQ_API_KEY)." }, 503);
@@ -92,8 +111,8 @@ Deno.serve(async (req) => {
         max_tokens: 3500,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: CONSIGNES + "\n\n" + contexte },
-          { role: "user", content: "Personnage demandé : " + description },
+          { role: "system", content: (modePnj ? CONSIGNES_PNJ : CONSIGNES) + "\n\n" + contexte },
+          { role: "user", content: (modePnj ? "Demande du meneur : " : "Personnage demandé : ") + description },
         ],
       }),
     });
