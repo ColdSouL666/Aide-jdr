@@ -59,7 +59,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     ? `<option value="table">👁 Toute la table</option><option value="cache">🔒 Jet caché (moi seul)</option>`
     : `<option value="table">👁 Toute la table</option><option value="prive">🔒 Moi + le meneur</option>`;
 
-  render(`
+  render(`<div id="racine-des">
   ${ongletsCampagne(c, "des", gere)}
   <section class="carte page-des">
     <div class="grille-des">
@@ -135,7 +135,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     </div>
   </section>
   <div class="fond-historique" id="fond-historique"></div>
-  <button type="button" class="bouton-historique" id="bouton-historique">📜 Historique <span id="nb-jets">(0)</span> <span class="non-lus" id="non-lus"></span></button>`);
+  <button type="button" class="bouton-historique" id="bouton-historique">📜 Historique <span id="nb-jets">(0)</span> <span class="non-lus" id="non-lus"></span></button></div>`);
 
   const $ = (id) => document.getElementById(id);
   const fil = $("fil");
@@ -535,7 +535,9 @@ export async function pageDes(campagneId, ficheDemandee) {
   }
 
   // --- Événements --------------------------------------------------------------------
-  const page = document.querySelector(".page-des").parentElement;
+  // Écouteurs posés sur un élément recréé à chaque affichage (et non sur #app,
+  // qui reste en place : sinon chaque visite de la page ajoutait un écouteur de plus).
+  const page = $("racine-des");
   page.addEventListener("click", async (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
