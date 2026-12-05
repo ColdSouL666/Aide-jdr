@@ -906,3 +906,107 @@ h2 .memo-btn { font-size: .75rem; }
   .tableau-demande td:nth-child(2) { font-size: .85rem; color: var(--encre-douce); }
   .tableau-demande td:nth-child(2)::before { content: "Seuil "; }
 }
+
+/* --- V8 : profil de jeu des PNJ (meneur seulement) ------------------------ */
+.badge.a-profil { background: #a8741a; }
+.badge.a-groupe { background: #3b4f6b; }
+.badge.etat-blesse { background: #a8741a; }
+.badge.etat-grave { background: #a3241a; }
+.badge.etat-hors { background: #333; }
+.ajout-profil { align-items: center; }
+.resume-profil { flex-basis: 100%; font-size: .82rem; }
+.profil { border: 2px solid #3b4f6b; background: rgba(59, 79, 107, .06); padding: 10px 14px 14px; margin: 14px 0 18px; clear: both; }
+.profil-tete { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.profil-tete h3 { margin: 0; color: #3b4f6b; }
+.profil-tete h3 small { font-family: var(--police-texte); font-size: .78rem; color: var(--encre-douce); font-weight: normal; }
+.profil-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.profil > .aide { margin: 4px 0 8px; }
+.profil h4 { font-family: var(--police-titre); font-weight: normal; font-size: 1.05rem; margin: 16px 0 6px; border-bottom: 1px solid var(--trait); padding-bottom: 2px; }
+.profil h4.titre-suivi { margin-top: 0; }
+.profil h4 small { font-family: var(--police-texte); font-size: .78rem; color: var(--encre-douce); }
+.profil-haut { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px 22px; align-items: start; }
+.caracs-pnj { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.val { display: flex; flex-direction: column; align-items: center; padding: 4px 2px 3px; background: rgba(255, 255, 255, .35);
+  border: 1px solid var(--trait); border-radius: 4px; color: var(--encre); line-height: 1.15; font-weight: normal; }
+button.val:hover { border-color: var(--accent); background: rgba(124, 37, 22, .07); }
+.val .nom { font-family: var(--police-titre); font-size: .82rem; color: var(--encre-douce); }
+.val b { font-family: var(--police-titre); font-weight: normal; font-size: 1.25rem; }
+.val small { font-size: .68rem; color: var(--encre-douce); }
+.val.vide { opacity: .55; border-style: dashed; }
+.val.note b::after { content: "*"; color: var(--accent); }
+.derives-pnj, .competences-pnj { display: flex; flex-wrap: wrap; gap: 6px; }
+.derives-pnj { margin-top: 8px; }
+.puce { border: 1px solid var(--trait); border-radius: 999px; padding: 2px 10px; font-size: .86rem; background: rgba(255, 255, 255, .3); color: var(--encre); font-weight: normal; }
+button.puce:hover { border-color: var(--accent); }
+.puce b { font-family: var(--police-titre); font-weight: normal; }
+.note-carac { font-size: .8rem; color: var(--encre-douce); margin: 6px 0 0; }
+.jauge-pnj { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; border: 1px solid var(--trait);
+  background: rgba(255, 255, 255, .3); padding: 7px 10px; margin-bottom: 8px; }
+.jauge-pnj .j-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.jauge-pnj .j-nom { font-family: var(--police-titre); }
+.jauge-pnj .j-nom .badge { font-family: var(--police-texte); font-size: .72rem; }
+.jauge-pnj .j-val { font-family: var(--police-titre); font-size: 1.1rem; white-space: nowrap; }
+.jauge-pnj .j-val b { font-weight: normal; font-size: 1.4rem; }
+.jauge-pnj.hors { background: rgba(0, 0, 0, .06); }
+.barre-pv { height: 8px; background: #d9c9a3; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+.barre-pv i { display: block; height: 100%; background: var(--vert); transition: width .25s; }
+.barre-pv.moyen i { background: #a8741a; }
+.barre-pv.bas i { background: var(--accent); }
+.j-boutons { display: flex; gap: 4px; align-items: center; }
+.j-boutons button { padding: 3px 10px; }
+.j-boutons input { width: 4.4em; padding: 4px 6px; text-align: center; }
+.ligne-protection { grid-column: 1 / -1; font-size: .8rem; color: var(--encre-douce); }
+.groupe-actions { margin: 0; }
+.qui-agit { margin: 0 0 6px; }
+.attaque { display: grid; grid-template-columns: minmax(0, 1.4fr) 128px minmax(0, 1fr); gap: 4px 10px; align-items: center; padding: 6px 0; border-bottom: 1px dotted var(--trait); }
+.attaque .a-nom { font-weight: 600; }
+.attaque .a-nom em { display: block; font-weight: normal; font-style: normal; font-size: .8rem; color: var(--encre-douce); }
+.bouton-jet, .bouton-degats { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; background: rgba(255, 255, 255, .35);
+  border: 1px solid var(--accent); border-radius: var(--rayon); color: var(--accent); }
+.bouton-jet { justify-content: center; }
+.bouton-degats { justify-self: start; }
+.bouton-jet b, .bouton-degats b { font-family: var(--police-titre); font-weight: normal; font-size: 1.1rem; }
+.bouton-jet small { color: var(--encre-douce); font-size: .75rem; }
+button.bouton-jet:hover, button.bouton-degats:hover { background: rgba(124, 37, 22, .07); }
+.texte-libre { margin: 6px 0; font-size: .92rem; white-space: pre-line; }
+.texte-libre strong { font-family: var(--police-titre); font-weight: normal; }
+.etat-suivi { margin: 8px 0 0; min-height: 1.2em; }
+.etat-suivi.erreur { color: #a3241a; }
+.editeur-profil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.editeur-profil textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .84rem; line-height: 1.45; min-height: 440px; }
+.apercu-profil { border: 1px dashed var(--trait); padding: 8px 12px; background: rgba(255, 255, 255, .25); min-width: 0; }
+.profil-apercu { margin: 8px 0 0; }
+.aide-profil { margin: 6px 0; }
+/* Jet lancé depuis un profil : fenêtre flottante */
+.jet-flottant { position: fixed; right: 18px; bottom: 18px; width: 360px; max-height: 80vh; overflow-y: auto; z-index: 70; background: var(--papier);
+  border: 2px solid var(--encre); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); padding: 10px 14px 12px; animation: monter-jet .25s ease-out; }
+.jet-flottant[hidden] { display: none; }
+@keyframes monter-jet { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.jet-flottant header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.jet-flottant header strong { font-family: var(--police-titre); font-weight: normal; font-size: 1.05rem; }
+.jet-flottant header small { display: block; color: var(--encre-douce); }
+.jet-flottant .fermer { border: 0; background: transparent; font-size: 1rem; padding: 0 4px; color: var(--encre-douce); }
+.jet-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dotted var(--trait); padding: 8px 0 2px; margin-top: 6px; }
+.jet-ligne .lib { font-size: .82rem; color: var(--encre-douce); min-width: 60px; }
+.jet-ligne .petit-de { flex: 1; }
+.jet-ligne .jet-fin { display: flex; align-items: center; gap: 10px; }
+.jet-ligne .tot { font-family: var(--police-titre); font-size: 2rem; line-height: 1; }
+.jet-ligne .verdict { font-size: .8rem; }
+.jet-flottant .niveau { font-size: .82rem; color: var(--encre-douce); margin: 2px 0 6px; }
+.jet-flottant .bouton-suite { width: 100%; margin-top: 6px; }
+.jet-flottant .aide { font-size: .78rem; margin: 8px 0 0; }
+@media (max-width: 960px) {
+  .profil-haut, .editeur-profil { grid-template-columns: minmax(0, 1fr); }
+  .editeur-profil textarea { min-height: 280px; }
+}
+@media (max-width: 600px) {
+  .profil { padding: 8px 10px 12px; margin-left: -6px; margin-right: -6px; }
+  .caracs-pnj { gap: 4px; }
+  .val b { font-size: 1.1rem; }
+  .attaque { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .attaque .a-nom { grid-column: 1 / -1; }
+  .bouton-degats { justify-self: stretch; }
+  .jauge-pnj { grid-template-columns: minmax(0, 1fr); }
+  .j-boutons input { flex: 1 1 auto; width: auto; min-width: 0; }
+  .jet-flottant { left: 8px; right: 8px; bottom: 8px; width: auto; }
+}

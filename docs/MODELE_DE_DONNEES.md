@@ -108,3 +108,19 @@ Script : `supabase/07_des.sql`.
 ## Prévu pour la suite (non codé)
 
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.
+
+## V8 (en place) – Profils de jeu des PNJ
+
+Script : `supabase/08_profils_pnj.sql`.
+
+- `campaign_card_profiles` : profil de jeu d'un PNJ (`card_id`), réservé au meneur et à l'admin
+  (mêmes règles que `campaign_card_secrets`, les joueurs ne le lisent jamais).
+  - `source` : le profil tel qu'écrit par le meneur, au format du bloc `Profil :` de l'import
+    (caractéristiques, Imp / Carrure / MVT, attaques, esquive, protection, compétences, perte de SAN,
+    sortilèges, pouvoirs ; `Exemplaires :` pour un profil de groupe). Le site le lit (`public/js/profil-pnj.js`).
+  - `tracking` : suivi en jeu, un élément par exemplaire (`nom`, `pv`, `max`, `pm`, `maxPm`, `grave`).
+- Les jets lancés depuis un profil passent par `roll_dice` (V7), cachés par défaut, avec une raison
+  du type « Jacob Dover : Revolver calibre 45 ».
+- Import / export : bloc `Profil :` (avant ou après `Secret :`). Une fiche qui ne contient que son nom
+  et un profil met à jour seulement le profil d'un PNJ existant.
+

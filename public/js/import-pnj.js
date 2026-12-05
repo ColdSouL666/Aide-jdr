@@ -8,10 +8,13 @@
 //   Visible : non                     (non par défaut)
 //   Texte libre = ce que savent les investigateurs.
 //   Secret : tout ce qui suit va dans les notes du meneur.
+//   Profil : (V8) tout ce qui suit est le profil de jeu (statistiques), jusqu'à
+//   un éventuel « Secret : ». Voir profil-pnj.js pour son écriture.
 //
 // Le même contenu est accepté en JSON : [{ "type": "pnj", "nom": "…", "sous_titre": "…",
-// "statut": "…", "lieu": "…", "visible": false, "description": "…", "secret": "…" }].
+// "statut": "…", "lieu": "…", "visible": false, "description": "…", "secret": "…", "profil": "…" }].
 import { normaliserTexte } from "./ui.js";
+import { LIMITE_PROFIL } from "./profil-pnj.js";
 
 export const LIMITES = { nom: 120, sousTitre: 200, texte: 20000, cartes: 200 };
 const norm = (t) => normaliserTexte(t).replace(/[^a-z0-9]+/g, " ").trim();
@@ -46,6 +49,7 @@ function finaliser(k, erreurs, ou) {
     visible: k.visible,
     description: String(k.description || "").replace(/\s+$/, "").replace(/^\s*\n/, ""),
     secret: String(k.secret || "").replace(/\s+$/, "").replace(/^\s*\n/, ""),
+    profil: String(k.profil || "").trim(),
     ou,
   };
   if (!carte.name) { erreurs.push(`${ou} : fiche sans nom, ignorée.`); return null; }
@@ -53,6 +57,7 @@ function finaliser(k, erreurs, ou) {
   if (carte.subtitle.length > LIMITES.sousTitre) carte.subtitle = carte.subtitle.slice(0, LIMITES.sousTitre);
   if (carte.description.length > LIMITES.texte) { erreurs.push(`${ou} : description trop longue, raccourcie.`); carte.description = carte.description.slice(0, LIMITES.texte); }
   if (carte.secret.length > LIMITES.texte) { erreurs.push(`${ou} : notes secrètes trop longues, raccourcies.`); carte.secret = carte.secret.slice(0, LIMITES.texte); }
+  if (carte.profil.length > LIMITE_PROFIL) { erreurs.push(`${ou} : profil trop long, raccourci.`); carte.profil = carte.profil.slice(0, LIMITE_PROFIL); }
   return carte;
 }
 
@@ -68,7 +73,7 @@ function lireJSON(source, erreurs) {
     return finaliser({
       kind, name: x.nom ?? x.name, subtitle: x.sous_titre ?? x.subtitle, status: x.statut ?? x.status,
       lieu: x.lieu ?? x.place, visible: lireVisible(x.visible, erreurs, ou),
-      description: x.description, secret: x.secret ?? x.notes_meneur ?? x.gm_notes,
+      description: x.description, secret: x.secret ?? x.notes_meneur ?? x.gm_notes, profil: x.profil,
     }, erreurs, ou);
   }).filter(Boolean);
 }
@@ -88,7 +93,7 @@ export function lireImport(source) {
   }
   const cartes = [];
   let k = null;
-  let dansSecret = false;
+  let zone = "texte";   // texte, secret ou profil
   let ignorees = 0;
   const fermer = () => { if (k) { const c = finaliser(k, erreurs, k.ou); if (c) cartes.push(c); } };
   texte.split("\n").forEach((ligne, i) => {
@@ -97,17 +102,23 @@ export function lireImport(source) {
       const kind = lireType(titre[1]);
       if (kind) {
         fermer();
-        k = { kind, name: titre[2], subtitle: "", status: "", lieu: "", visible: null, description: "", secret: "", ou: `Ligne ${i + 1} (${titre[2].trim() || "sans nom"})` };
-        dansSecret = false;
+        k = { kind, name: titre[2], subtitle: "", status: "", lieu: "", visible: null, description: "", secret: "", profil: "", ou: `Ligne ${i + 1} (${titre[2].trim() || "sans nom"})` };
+        zone = "texte";
         return;
       }
     }
     if (!k) { if (ligne.trim()) ignorees++; return; }
-    if (dansSecret) { k.secret += (k.secret ? "\n" : "") + ligne; return; }
+    // « Profil : » et « Secret : » ouvrent leur bloc, dans n'importe quel ordre.
+    const bloc = ligne.match(/^\s*(profil(?: de jeu)?|secrets?|notes du meneur)\s*:\s*(.*)$/i);
+    if (bloc) {
+      zone = /^profil/i.test(bloc[1]) ? "profil" : "secret";
+      if (bloc[2].trim()) k[zone] += (k[zone] ? "\n" : "") + bloc[2];
+      return;
+    }
+    if (zone !== "texte") { k[zone] += (k[zone] ? "\n" : "") + ligne; return; }
     const cv = ligne.match(/^\s*([A-Za-zÀ-ÿ -]{3,20}?)\s*:\s*(.*)$/);
     if (cv) {
       const cle = norm(cv[1]);
-      if (cle === "secret" || cle === "notes du meneur" || cle === "secrets") { dansSecret = true; k.secret = cv[2]; return; }
       const champ = CLES[cle];
       if (champ && !(champ === "lieu" && k.kind !== "pnj")) {
         if (champ === "visible") k.visible = lireVisible(cv[2], erreurs, `Ligne ${i + 1}`);
@@ -152,7 +163,8 @@ export function preparerImport(cartes, existantes, statutsConnus) {
 }
 
 // Texte d'export (même format que l'import).
-export function versTexte(cartes, secrets = new Map(), { avecSecrets = true } = {}) {
+// profils : Map id → texte du profil (exporté avec les secrets seulement).
+export function versTexte(cartes, secrets = new Map(), { avecSecrets = true, profils = new Map() } = {}) {
   const lieux = new Map(cartes.filter((x) => x.kind === "lieu").map((x) => [x.id, x.name]));
   const ordre = [...cartes].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, "fr") : a.kind === "lieu" ? -1 : 1));
   return ordre.map((x) => {
@@ -162,6 +174,8 @@ export function versTexte(cartes, secrets = new Map(), { avecSecrets = true } = 
     if (x.kind === "pnj" && x.place_id && lieux.has(x.place_id)) l.push(`Lieu : ${lieux.get(x.place_id)}`);
     l.push(`Visible : ${x.is_visible ? "oui" : "non"}`);
     if (x.description?.trim()) l.push(echapperLignes(x.description.trim()));
+    const p = profils.get(x.id);
+    if (avecSecrets && p?.trim()) l.push(`Profil :\n${echapperLignes(p.trim(), true)}`);
     const s = secrets.get(x.id);
     if (avecSecrets && s?.trim()) l.push(`Secret : ${s.trim()}`);
     return l.join("\n");
@@ -170,9 +184,11 @@ export function versTexte(cartes, secrets = new Map(), { avecSecrets = true } = 
 
 // Une ligne de description qui ressemblerait à un titre ou à « Clé : valeur »
 // est protégée pour être relue telle quelle.
-function echapperLignes(t) {
+function echapperLignes(t, dansProfil = false) {
   return t.split("\n").map((ligne) => {
     if (/^#/.test(ligne)) return " " + ligne;
+    if (/^\s*(profil(?: de jeu)?|secrets?|notes du meneur)\s*:/i.test(ligne)) return "· " + ligne;
+    if (dansProfil) return ligne;
     const cv = ligne.match(/^\s*([A-Za-zÀ-ÿ -]{3,20}?)\s*:/);
     if (cv && (CLES[norm(cv[1])] || ["secret", "secrets", "notes du meneur"].includes(norm(cv[1])))) return "· " + ligne;
     return ligne;
