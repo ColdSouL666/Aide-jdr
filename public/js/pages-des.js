@@ -299,7 +299,7 @@ export async function pageDes(campagneId, ficheDemandee) {
       <div class="quoi">${badge}${j.request_id ? "📨 " : ""}${esc(d.label || "Jet libre")}
         <code>${esc(d.expression)}${d.threshold_mode ? ` ${signeSeuil(d.threshold_mode)} ${d.threshold}` : ""}</code></div>
       <div class="bas">${htmlPetitsDes(d)}
-        <span>${d.success != null ? htmlVerdict(d.success) + "<br>" : ""}<span class="tot">${d.total}</span></span></div>
+        <span class="case-total ${d.success === true ? "ok" : d.success === false ? "ko" : ""}"><span class="tot">${d.total}</span>${htmlVerdict(d.success)}</span></div>
       ${peutSupprimer ? `<div class="confirmer">Supprimer ce jet de l'historique ? Il disparaîtra pour toute la table.
         <div class="boutons"><button type="button" class="danger petit" data-oui="${esc(j.id)}">Oui, supprimer</button>
         <button type="button" class="secondaire petit" data-non="${esc(j.id)}">Annuler</button></div></div>` : ""}
