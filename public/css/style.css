@@ -105,7 +105,7 @@ hr { border: 0; border-top: 1px dashed var(--trait); margin: 1.5em 0; }
 .menu a.actif, .menu a:hover { color: var(--encre); background: var(--fond); }
 
 /* --- Mise en page ----------------------------------------------------- */
-.contenu { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+.contenu { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
 .chargement { text-align: center; color: var(--encre-douce); margin-top: 20vh; }
 
 .carte {
@@ -262,7 +262,6 @@ tr.inactif td { color: var(--encre-douce); }
 .zone-admin .formulaire { margin-top: 12px; }
 
 /* --- Fiche de personnage --------------------------------------------- */
-.contenu:has(.dossier-fiche) { max-width: 1200px; }
 .dossier-fiche {
   position: relative;
   background: var(--papier);
@@ -725,7 +724,6 @@ h2 .memo-btn { font-size: .75rem; }
 }
 
 /* --- V7 : lanceur de dés et fil de la table ----------------------------- */
-.contenu:has(.page-des) { max-width: 1200px; }
 .grille-des { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 28px; }
 .grille-des h2 { margin-top: 18px; }
 .grille-des h2 small { font-family: var(--police-texte); font-size: .8rem; color: var(--encre-douce); font-weight: normal; }
