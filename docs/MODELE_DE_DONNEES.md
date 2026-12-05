@@ -86,6 +86,25 @@ Script : `supabase/04_journal_pnj_regles.sql`.
   `campaign_cards` et `campaign_card_secrets`. La fonction serveur `generer-fiche` a un mode `pnj`
   (admin, même limite quotidienne) qui propose des fiches à relire avant import.
 
+## V7 (en place) – Lanceur de dés et historique des jets
+
+Script : `supabase/07_des.sql`.
+
+- Les dés sont lancés **par la base** (`roll_dice`) : le site envoie la composition du jet (groupes de
+  dés d2 à d100, « garder les X plus hauts / bas », modificateur), la base tire les valeurs, calcule le
+  total et la réussite si un seuil est donné. Pas de critiques ni de maladresses.
+- `dice_rolls` : qui, quand, personnage, `visibility` (`table` / `prive` = joueur + meneur / `cache` =
+  meneur seul), `request_id`. Les membres voient les jets `table` et `cache` (pour afficher « le meneur a
+  lancé des dés en secret ») ; un jet `prive` n'est vu que par son auteur et le meneur.
+- `dice_roll_details` : les dés et le total, dans une table à part, lisible seulement pour un jet `table`
+  ou par l'auteur et le meneur.
+- Suppression (RLS) : chacun ses propres jets, le meneur tous les jets de sa campagne.
+- `dice_requests` / `dice_request_targets` : demandes de jet du meneur (raison, jet, seuil par
+  personnage calculé depuis la fiche ou fixe, réponses cachées ou non). Le joueur répond par
+  `answer_dice_request`, une seule fois par personnage (même si son jet est supprimé ensuite).
+  `create_dice_request` ferme les demandes précédentes, `close_dice_request` clôt une demande.
+- Tables publiées en temps réel : `dice_rolls`, `dice_requests`, `dice_request_targets`.
+
 ## Prévu pour la suite (non codé)
 
 - **Autres systèmes** : nouvelle ligne dans `game_systems` + un thème CSS `body[data-theme="..."]`.

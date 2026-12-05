@@ -11,6 +11,7 @@ import * as journal from "./pages-journal.js";
 import * as pnj from "./pages-pnj.js";
 import * as regles from "./pages-regles.js";
 import * as ecran from "./pages-ecran.js";
+import * as des from "./pages-des.js";
 
 
 // Pages accessibles sans être connecté.
@@ -91,6 +92,7 @@ async function router() {
         if (section === "journal") return await journal.pageJournal(id, reste[0], reste[1]);
         if (section === "pnj" || section === "lieux") return await pnj.pagePnj(id, section, reste[0], reste[1]);
         if (section === "ecran") return await ecran.pageEcran(id);
+        if (section === "des") return await des.pageDes(id, reste[0]);
         if (section === "regles") return await regles.pageRegles({ campagneId: id, slug: reste[0], edition: reste[1] === "modifier" });
         return await campagnes.pageCampagne(id);
       }

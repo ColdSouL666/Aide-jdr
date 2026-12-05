@@ -46,6 +46,7 @@ export function ongletsCampagne(c, actif, gere = false) {
       ${o("journal", `#/campagne/${esc(c.id)}/journal`, "Journal")}
       ${o("pnj", `#/campagne/${esc(c.id)}/pnj`, "PNJ &amp; lieux")}
       ${o("regles", `#/campagne/${esc(c.id)}/regles`, "Règles")}
+      ${o("des", `#/campagne/${esc(c.id)}/des`, "🎲 Dés")}
       ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, "🛡 Écran") : ""}
     </nav>
   </div>`;
