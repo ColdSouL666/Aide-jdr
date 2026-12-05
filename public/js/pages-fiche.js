@@ -84,7 +84,8 @@ export async function pageFiche(id) {
     const archive = local.status === "archive";
     return `
     <header class="dossier-entete">
-      <p class="fil"><a href="#/campagne/${esc(fiche.campaign_id)}">← ${esc(fiche.campaigns?.name || "Campagne")}</a></p>
+      <p class="fil"><a href="#/campagne/${esc(fiche.campaign_id)}">← ${esc(fiche.campaigns?.name || "Campagne")}</a>
+        ${peutModifier && monRole ? ` · <a href="#/campagne/${esc(fiche.campaign_id)}/des/${esc(fiche.id)}">🎲 Lancer les dés</a>` : ""}</p>
       <div class="tampons">
         <span class="tampon">${local.is_public ? "Dossier consultable" : "Confidentiel"}</span>
         ${archive ? `<span class="tampon tampon-archive">Classé — archivé</span>` : ""}

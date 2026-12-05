@@ -217,6 +217,76 @@ export function resumeEcran(d) {
   };
 }
 
+// --- Lanceur de dés (V7) -----------------------------------------------
+// Jets proposés depuis la fiche : compétences, caractéristiques, SAN, Chance
+// (1D100, réussite si ≤ valeur) et dégâts des armes.
+// Chaque jet : { cle, nom, categorie, expr, seuil (null = pas de seuil), favori }.
+const nomCompetence = (c) => c.spec ? `${c.nom} (${c.spec})` : c.nom;
+
+// « 1D3 + Impact » → « 1d3 + 1d4 » selon l'impact du personnage.
+export function degatsEnJet(degats, impact) {
+  let t = String(degats || "").replaceAll("−", "-").replace(/\s+/g, " ").trim();
+  if (!t) return null;
+  const imp = String(impact || "").replaceAll("−", "-").replace(/\s+/g, "");
+  t = t.replace(/\s*([+-]?)\s*(impact|imp\.?|bd)(?![a-z])/gi, () =>
+    !imp || imp === "0" ? "" : imp.startsWith("-") ? ` - ${imp.slice(1)}` : ` + ${imp.replace(/^\+/, "")}`);
+  t = t.replace(/^\s*\+\s*/, "").toLowerCase();
+  return /^[0-9d+\- ]+$/.test(t) && /d/.test(t) ? t : null;
+}
+
+export function jetsFiche(data, armesInv = []) {
+  const d = completer(data);
+  const calc = calculer(d);
+  const jets = [];
+  const ameliorees = [];
+  for (const c of d.competences) {
+    const v = valeurCompetence(c, d.carac);
+    const j = { cle: "comp:" + c.id, nom: nomCompetence(c), categorie: "Compétences", expr: "1d100", seuil: v };
+    jets.push(j);
+    if (n(c.valeur) !== null && n(c.valeur) > baseCompetence(c, d.carac)) ameliorees.push(j);
+  }
+  jets.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  ameliorees.sort((a, b) => b.seuil - a.seuil).slice(0, 6).forEach((j) => { j.favori = true; });
+  for (const [k, nom] of CARACS) {
+    if (n(d.carac[k]) !== null) jets.push({ cle: "carac:" + k, nom, categorie: "Caractéristiques", expr: "1d100", seuil: n(d.carac[k]) });
+  }
+  if (n(d.etat.san) !== null) jets.push({ cle: "san", nom: "Santé mentale", categorie: "État", expr: "1d100", seuil: n(d.etat.san), favori: true });
+  if (n(d.etat.chance) !== null) jets.push({ cle: "chance", nom: "Chance", categorie: "État", expr: "1d100", seuil: n(d.etat.chance), favori: true });
+  const armes = [...d.armes, ...armesInv];
+  armes.forEach((a, i) => {
+    const expr = degatsEnJet(a.degats, calc.impact);
+    if (a.nom && expr) jets.push({ cle: "arme:" + i, nom: `Dégâts — ${a.nom}`, categorie: "Dégâts", expr, seuil: null, favori: i < 4 });
+  });
+  return jets;
+}
+
+// Seuils proposés au meneur pour une demande de jet (même clé que jetsFiche).
+export function seuilsDemande() {
+  return [
+    ...COMPETENCES.map(([id, nom]) => ({ cle: "comp:" + id, nom, categorie: "Compétences" }))
+      .filter((x, i, t) => t.findIndex((y) => y.nom === x.nom) === i)
+      .sort((a, b) => a.nom.localeCompare(b.nom, "fr")),
+    ...CARACS.map(([k, nom]) => ({ cle: "carac:" + k, nom, categorie: "Caractéristiques" })),
+    { cle: "san", nom: "Santé mentale", categorie: "État" }, { cle: "chance", nom: "Chance", categorie: "État" },
+  ];
+}
+
+// Valeur d'un seuil sur une fiche (null si inconnue). Pour Art / Science…,
+// prend la meilleure spécialité.
+export function valeurSeuil(data, cle) {
+  const d = completer(data);
+  if (cle.startsWith("comp:")) {
+    const id = cle.slice(5);
+    const nom = COMPETENCES.find(([x]) => x === id)?.[1];
+    const lignes = d.competences.filter((c) => c.id === id || (nom && c.nom === nom));
+    if (!lignes.length) return null;
+    return Math.max(...lignes.map((c) => valeurCompetence(c, d.carac)));
+  }
+  if (cle.startsWith("carac:")) return n(d.carac[cle.slice(6)]);
+  if (cle === "san" || cle === "chance") return n(d.etat[cle]);
+  return null;
+}
+
 // --- Affichage --------------------------------------------------------
 
 const attrs = (path, ed) => `data-path="${path}" ${ed ? "" : "disabled"}`;

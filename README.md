@@ -31,3 +31,5 @@ Site privé pour gérer des campagnes de jeu de rôle entre amis (fiches de pers
 | `public/js/memos.js` | Mémos de règles (panneau) et rappels automatiques sur la fiche |
 | `public/js/pages-ecran.js` | Écran du meneur : état de tous les personnages, en direct |
 | `public/js/import-pnj.js` | Format texte d'import / export des PNJ et lieux |
+| `public/js/des.js` | Lanceur de dés : écriture des jets (`3d6 + 2d10kh1 + 2`), dessin des dés |
+| `public/js/pages-des.js` | Page Dés : lanceur, fil de la table en direct, jets cachés, demandes de jet du meneur |
