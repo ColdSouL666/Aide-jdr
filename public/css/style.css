@@ -836,7 +836,11 @@ h2 .memo-btn { font-size: .75rem; }
 @keyframes clignote { 50% { opacity: .2; } }
 .filtres-fil { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .filtres-fil select { padding: 5px 8px; font-size: .85rem; width: auto; }
-.entrees-fil { list-style: none; margin: 0; padding: 0; max-height: 1180px; overflow-y: auto; }
+.entrees-fil { list-style: none; margin: 0; padding: 0 14px 0 0; max-height: 1180px; overflow-y: auto;
+  scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #b89c6a transparent; }
+.entrees-fil::-webkit-scrollbar { width: 8px; }
+.entrees-fil::-webkit-scrollbar-thumb { background: #b89c6a; border-radius: 4px; }
+.entrees-fil::-webkit-scrollbar-track { background: transparent; }
 .entree { border-bottom: 1px dotted var(--trait); padding: 8px 2px; }
 .entree.nouvelle { animation: surligner 1.6s ease-out; }
 @keyframes surligner { from { background: rgba(168,116,26,.3); } to { background: transparent; } }
@@ -844,9 +848,13 @@ h2 .memo-btn { font-size: .75rem; }
 .entree .qui { font-family: var(--police-titre); color: var(--encre); font-size: .92rem; }
 .entree .quoi { font-size: .88rem; margin: 2px 0 4px; }
 .entree .quoi code { font-size: .8rem; color: var(--encre-douce); }
-.entree .bas { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
-.entree .bas > span:last-child { text-align: right; }
-.entree .tot { font-family: var(--police-titre); font-size: 1.5rem; line-height: 1; white-space: nowrap; }
+.entree .bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* Total dans une case : vert si réussite, rouge si échec, noir sans seuil */
+.entree .case-total { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 74px;
+  padding: 10px 10px 7px; border: 2px solid var(--encre); background: rgba(255,255,255,.55); border-radius: 4px; text-align: center; }
+.entree .case-total.ok { border-color: var(--vert); }
+.entree .case-total.ko { border-color: var(--accent); }
+.entree .tot { font-family: var(--police-titre); font-size: 1.7rem; line-height: 1.15; white-space: nowrap; }
 .entree.cache { border: 1px dashed #7c2516; padding: 8px; margin: 4px 0; background: rgba(124,37,22,.05); }
 .entree.secret { color: var(--encre-douce); font-style: italic; font-size: .88rem; }
 .entree .badge.cadenas { background: #5b4a36; }
@@ -857,7 +865,7 @@ h2 .memo-btn { font-size: .75rem; }
 .entree.a-confirmer { background: rgba(124,37,22,.04); }
 .confirmer .boutons { display: flex; gap: 6px; margin-top: 4px; }
 .entree.part { transition: opacity .3s, transform .3s; opacity: 0; transform: translateX(20px); }
-.entree .verdict { font-size: .72rem; padding: 0 5px; display: inline-block; margin-bottom: 2px; }
+.entree .verdict { font-size: .66rem; padding: 0 4px; margin: 0; border-width: 1px; transform: none; }
 
 /* Historique : bouton et panneau, seulement sur téléphone / petite tablette */
 .bouton-historique, .fermer-historique, .poignee, .fond-historique { display: none; }
