@@ -14,8 +14,7 @@
 --              « le meneur a lancé des dés en secret », jamais le résultat.
 --    Le détail d'un jet est rangé dans une table à part (dice_roll_details)
 --    que la base ne montre qu'aux bonnes personnes.
---  - Suppression d'un jet : un joueur supprime seulement ses propres jets,
---    le meneur peut supprimer tous les jets de sa campagne.
+--  - Suppression d'un jet : réservée au meneur de la campagne (V9).
 --  - Le meneur peut demander un jet à des joueurs (dice_requests) et voir
 --    les réponses. Une réponse ne peut être donnée qu'une fois, même si
 --    le jet est ensuite supprimé de l'historique.
@@ -113,14 +112,11 @@ create policy "jets lisibles" on public.dice_rolls
          or public.is_campaign_gm(campaign_id))
   );
 
--- Suppression : chacun ses propres jets, le meneur tous les jets.
+-- Suppression : le meneur seulement (V9 ; avant, chacun ses propres jets).
 drop policy if exists "jets supprimes" on public.dice_rolls;
 create policy "jets supprimes" on public.dice_rolls
   for delete to authenticated
-  using (
-    (author_id = auth.uid() and public.is_campaign_member(campaign_id))
-    or public.is_campaign_gm(campaign_id)
-  );
+  using (public.is_campaign_gm(campaign_id));
 
 -- Détail : jets « table » pour toute la table, sinon auteur et meneur.
 drop policy if exists "details lisibles" on public.dice_roll_details;

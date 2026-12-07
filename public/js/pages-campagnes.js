@@ -1,9 +1,9 @@
 // Pages « Mes campagnes » et « Campagne ».
 import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
-import { render, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
+import { render, choisirTheme, esc, message, traduireErreur, nomRole, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
-import { ongletsCampagne } from "./campagne-commun.js";
+import { ongletsCampagne, chargerFichesOnglet } from "./campagne-commun.js";
 import { ouvrirCreationIA, fermerIA } from "./ia.js";
 
 function verifier({ data, error }) {
@@ -76,7 +76,7 @@ export async function pageAccueil() {
 export async function pageCampagne(id) {
   const moi = etat.profil;
   const c = verifier(await sb.from("campaigns")
-    .select("id, name, description, system_id, created_at, game_systems(name, theme)")
+    .select("id, name, description, system_id, created_at, max_characters_per_player, game_systems(name, theme)")
     .eq("id", id).maybeSingle());
   if (!c) {
     render(`<section class="carte"><h1>Campagne introuvable</h1>
@@ -84,7 +84,7 @@ export async function pageCampagne(id) {
     return;
   }
   // Ambiance visuelle propre au système de jeu.
-  document.body.dataset.theme = c.game_systems?.theme || "defaut";
+  choisirTheme(c.game_systems?.theme);
 
   const membres = verifier(await sb.from("campaign_members")
     .select("user_id, role, profiles(username, is_active)").eq("campaign_id", id));
@@ -103,6 +103,7 @@ export async function pageCampagne(id) {
     .select("id, custom_name, custom_description, quantity, fiche:characters!inner(id, name, campaign_id)")
     .eq("status", "en_attente").eq("fiche.campaign_id", id)) : [];
   const pseudo = (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username;
+  await chargerFichesOnglet(id, peutGererJoueurs);
 
   // Comptes qu'on peut ajouter : actifs et pas déjà dans la campagne.
   let candidats = [];
@@ -112,6 +113,12 @@ export async function pageCampagne(id) {
     const dejaLa = new Set(membres.map((m) => m.user_id));
     candidats = profils.filter((p) => !dejaLa.has(p.id));
   }
+
+  // Limite de fiches par joueur (V9) : null = sans limite. Seules les fiches actives comptent.
+  const limite = c.max_characters_per_player ?? null;
+  const actives = (uid) => fiches.filter((f) => f.owner_id === uid && f.status !== "archive").length;
+  const limiteAtteinte = !peutGererJoueurs && monRole === "joueur" && limite !== null && actives(moi.id) >= limite;
+  const texteLimite = (n) => n === null ? "sans limite" : `${n} fiche${n > 1 ? "s" : ""} active${n > 1 ? "s" : ""} par joueur`;
 
   const nom = (m) => esc(m.profiles?.username || "?") +
     (m.profiles && !m.profiles.is_active ? ` <small>(désactivé)</small>` : "");
@@ -170,7 +177,10 @@ export async function pageCampagne(id) {
       <details class="archives"><summary>Archives (${fiches.filter((f) => f.status === "archive").length})</summary>
         ${listePersonnages(fiches.filter((f) => f.status === "archive"), pseudo, moi.id)}
       </details>` : ""}
-    ${(monRole || moi.is_admin) && SYSTEMES[c.system_id] ? `
+    ${limiteAtteinte && SYSTEMES[c.system_id] ? `
+      <p class="discret limite-atteinte">Tu as déjà ${actives(moi.id) > 1 ? `${actives(moi.id)} personnages actifs` : "ton personnage"} dans cette campagne
+        (${texteLimite(limite)}). Pour en créer un autre, archive un personnage (mort, folie…) ou demande au meneur.</p>` : ""}
+    ${(monRole || moi.is_admin) && SYSTEMES[c.system_id] && !limiteAtteinte ? `
       <form id="f-perso" class="en-ligne">
         <input name="nom" maxlength="100" required placeholder="Nom du nouveau personnage" aria-label="Nom du personnage">
         ${peutGererJoueurs ? `
@@ -180,6 +190,21 @@ export async function pageCampagne(id) {
           </select>` : ""}
         <button type="submit" class="principal">Créer la fiche</button>
       </form>` : ""}
+    ${peutGererJoueurs ? `
+      <div class="limite-fiches">
+        <label for="limite-fiches"><strong>Fiches par joueur</strong>
+          <select id="limite-fiches">
+            ${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${limite === n ? "selected" : ""}>${n}</option>`).join("")}
+            ${limite !== null && limite > 5 ? `<option value="${limite}" selected>${limite}</option>` : ""}
+            <option value="" ${limite === null ? "selected" : ""}>Sans limite</option>
+          </select></label>
+        <p class="discret">Nombre de personnages actifs qu'un joueur peut créer lui-même (les archivés ne comptent pas).
+          Toi, ${moi.is_admin && monRole !== "meneur" ? "l'admin" : "le meneur"}, tu n'as pas de limite et tu peux attribuer une fiche à un joueur même au-delà.</p>
+        ${joueurs.length ? `<p class="compte-fiches">${joueurs.map((j) => {
+          const n = actives(j.user_id);
+          return `<span>${esc(j.profiles?.username || "?")} : ${n}${limite !== null ? ` / ${limite}` : ""}${limite !== null && n >= limite ? ` <span class="complet">· complet</span>` : ""}</span>`;
+        }).join("")}</p>` : ""}
+      </div>` : ""}
     ${moi.is_admin && SYSTEMES[c.system_id]?.contexteIA ? `
       <p><button type="button" class="secondaire" id="creer-ia">✨ Créer un personnage avec l'IA</button></p>` : ""}
     <p class="message" id="msg" hidden></p>
@@ -224,6 +249,11 @@ export async function pageCampagne(id) {
     }).select("id").single();
     if (error) return message(zone, traduireErreur(error));
     naviguer("/fiche/" + data.id);
+  });
+
+  document.getElementById("limite-fiches")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    agir(sb.rpc("set_character_limit", { p_campaign: id, p_limit: v === "" ? null : +v }));
   });
 
   document.getElementById("f-ajout")?.addEventListener("submit", (e) => {

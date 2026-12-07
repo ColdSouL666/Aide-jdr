@@ -1,6 +1,6 @@
 // Point d'entrée du site : gestion de la session et navigation entre les pages.
 import { sb } from "./supabase.js";
-import { render, esc } from "./ui.js";
+import { render, esc, choisirTheme, debutChargement, finChargement } from "./ui.js";
 import { etat, naviguer } from "./state.js";
 import * as auth from "./pages-auth.js";
 import * as campagnes from "./pages-campagnes.js";
@@ -66,7 +66,8 @@ async function router() {
   const brut = location.hash.replace(/^#\/?/, "");
   if (/(access_token|error)=/.test(brut)) return; // retour de lien e-mail en cours de traitement
   const [page, ...params] = brut.split("/").filter(Boolean);
-  document.body.dataset.theme = "defaut";
+  // Le fond change seulement quand la nouvelle page s'affiche (évite le flash clair).
+  choisirTheme("defaut");
 
   document.querySelectorAll("[data-nav]").forEach((a) => {
     a.classList.toggle("actif", a.dataset.nav === (page || "accueil") ||
@@ -84,6 +85,7 @@ async function router() {
   if (!etat.profil || !etat.profil.is_active) return auth.pageCompteBloque();
   if (PAGES_PUBLIQUES.includes(page)) return naviguer("/");
 
+  debutChargement();
   try {
     switch (page) {
       case undefined: return await campagnes.pageAccueil();
@@ -109,6 +111,8 @@ async function router() {
     console.error(e);
     render(`<section class="carte"><h1>Oups</h1><p>${esc(e.message || e)}</p>
       <p><a href="#/">Retour à l'accueil</a></p></section>`);
+  } finally {
+    finChargement();
   }
 }
 

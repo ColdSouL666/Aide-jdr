@@ -290,7 +290,7 @@ export async function pageDes(campagneId, ficheDemandee) {
         <header><span class="qui">${qui}</span><span>${quand}</span></header>🎲 Le meneur a lancé des dés en secret…</li>`;
     }
     const d = j.d;
-    const peutSupprimer = j.author_id === moi.id || estMeneur;
+    const peutSupprimer = estMeneur;   // V9 : seul le meneur retire un jet de l'historique
     const badge = j.visibility === "cache" ? `<span class="badge cadenas">🔒 Caché</span> `
       : j.visibility === "prive" ? `<span class="badge cadenas">🔒 ${j.author_id === moi.id ? "Moi" : esc(auteur)} + meneur</span> ` : "";
     return `<li class="entree ${j.visibility !== "table" ? "cache" : ""} ${nouvelle ? "nouvelle" : ""}" data-id="${esc(j.id)}">
