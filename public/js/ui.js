@@ -9,7 +9,25 @@ export function esc(valeur) {
 
 export const app = () => document.getElementById("app");
 
+// Ambiance de la page à venir : appliquée seulement quand la page s'affiche,
+// pour ne pas montrer l'ancienne page avec un autre fond pendant le chargement.
+let themeSuivant = null;
+export function choisirTheme(theme) { themeSuivant = theme || "defaut"; }
+
+// Barre de chargement en haut, si la page suivante tarde à s'afficher.
+let minuterieChargement = null;
+export function debutChargement() {
+  clearTimeout(minuterieChargement);
+  minuterieChargement = setTimeout(() => document.body.classList.add("page-en-chargement"), 120);
+}
+export function finChargement() {
+  clearTimeout(minuterieChargement);
+  document.body.classList.remove("page-en-chargement");
+}
+
 export function render(html) {
+  if (themeSuivant) { document.body.dataset.theme = themeSuivant; themeSuivant = null; }
+  finChargement();
   app().innerHTML = html;
   window.scrollTo(0, 0);
 }

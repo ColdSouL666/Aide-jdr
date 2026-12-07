@@ -1,10 +1,12 @@
 // Page « Fiche de personnage » (commune à tous les systèmes de jeu).
 import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
-import { render, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
+import { render, choisirTheme, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
 import { SYSTEMES } from "./systemes/index.js";
 import * as inv from "./inventaire.js";
 import { ouvrirMemo, fermerMemo, afficherRappels } from "./memos.js";
+import { ongletsCampagne, chargerFichesOnglet } from "./campagne-commun.js";
+import { installerJetsFiche } from "./jets-fiche.js";
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -30,13 +32,18 @@ export async function pageFiche(id) {
     return;
   }
   const systeme = SYSTEMES[fiche.system_id];
-  document.body.dataset.theme = "dossier";
+  choisirTheme("dossier");
 
   const membres = verifier(await sb.from("campaign_members")
     .select("user_id, role, profiles(username)").eq("campaign_id", fiche.campaign_id));
   const monRole = membres.find((m) => m.user_id === moi.id)?.role;
   const peutGerer = moi.is_admin || monRole === "meneur";
   const peutModifier = peutGerer || fiche.owner_id === moi.id;
+  // Jets depuis la fiche (V9) : le propriétaire et le meneur, s'ils sont membres de la campagne.
+  const peutLancer = !!monRole && (fiche.owner_id === moi.id || monRole === "meneur");
+  // Barre d'onglets de la campagne (V9), avec « Ma fiche » / « Fiches ».
+  const avecOnglets = !!monRole || moi.is_admin;
+  if (avecOnglets) await chargerFichesOnglet(fiche.campaign_id, peutGerer);
 
   // Inventaire (enregistré à chaque action, indépendamment du bouton « Enregistrer »).
   let objets = await inv.chargerInventaire(id);
@@ -84,8 +91,7 @@ export async function pageFiche(id) {
     const archive = local.status === "archive";
     return `
     <header class="dossier-entete">
-      <p class="fil"><a href="#/campagne/${esc(fiche.campaign_id)}">← ${esc(fiche.campaigns?.name || "Campagne")}</a>
-        ${peutModifier && monRole ? ` · <a href="#/campagne/${esc(fiche.campaign_id)}/des/${esc(fiche.id)}">🎲 Lancer les dés</a>` : ""}</p>
+      ${avecOnglets ? "" : `<p class="fil"><a href="#/campagne/${esc(fiche.campaign_id)}">← ${esc(fiche.campaigns?.name || "Campagne")}</a></p>`}
       <div class="tampons">
         <span class="tampon">${local.is_public ? "Dossier consultable" : "Confidentiel"}</span>
         ${archive ? `<span class="tampon tampon-archive">Classé — archivé</span>` : ""}
@@ -95,6 +101,7 @@ export async function pageFiche(id) {
         : `<h1 class="nom-personnage">${esc(local.name)}</h1>`}
       <p class="sous-titre">Investigateur ${local.owner_id ? `de <strong>${esc(nomProprio(local.owner_id) || "?")}</strong>` : "<em>non attribué</em>"}
         ${!peutModifier ? `<span class="badge gris">Lecture seule</span>` : ""}</p>
+      ${peutLancer && systeme?.jetDepuisFiche ? `<p class="astuce-jet">🎲 Clique sur le nom d'une compétence, sur SAN, sur Chance ou sur 🎲 devant une arme pour lancer le jet sans quitter la fiche. Clique sur une caractéristique (FOR, DEX…) pour sa description.</p>` : ""}
 
       ${peutModifier ? `
       <div class="reglages-fiche">
@@ -129,12 +136,14 @@ export async function pageFiche(id) {
   function afficherTout() {
     const y = window.scrollY;
     render(`
+    ${avecOnglets ? ongletsCampagne({ id: fiche.campaign_id, name: fiche.campaigns?.name || "Campagne" }, "fiche", peutGerer, id) : ""}
     <article class="dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
       <div id="rappels" class="rappels" aria-live="polite"></div>
       <div id="corps-fiche">${systeme
         ? systeme.afficher(local.data, peutModifier, {
             armesInventaire: inv.armesInventaire(objets),
+            jets: peutLancer,
             inventaireHtml: inv.afficherInventaire(objets, { peutModifier, estMeneur: peutGerer }),
           })
         : `<p class="vide">Ce système de jeu n'est pas encore pris en charge par le site.</p>`}</div>
@@ -295,7 +304,15 @@ export async function pageFiche(id) {
       () => recevoir())
     .subscribe();
 
+  const nettoyerJets = installerJetsFiche({
+    campagneId: fiche.campaign_id, ficheId: id, systeme, peutLancer,
+    estMeneur: monRole === "meneur", estProprietaire: fiche.owner_id === moi.id, moiId: moi.id,
+    nomPerso: () => local.name || fiche.name, donnees: () => local.data, armesInv: () => inv.armesInventaire(objets),
+    pseudo: (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username,
+  });
+
   etat.nettoyage = () => {
+    nettoyerJets();
     document.removeEventListener("keydown", raccourci); inv.fermerPanneau(); fermerMemo();
     sb.removeChannel(canal);
   };

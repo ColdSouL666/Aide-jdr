@@ -124,3 +124,19 @@ Script : `supabase/08_profils_pnj.sql`.
 - Import / export : bloc `Profil :` (avant ou après `Secret :`). Une fiche qui ne contient que son nom
   et un profil met à jour seulement le profil d'un PNJ existant.
 
+
+## V9 (en place) – Limite de fiches, jets supprimés par le meneur
+
+Script : `supabase/09_limite_fiches_jets.sql`.
+
+- `campaigns.max_characters_per_player` : nombre de fiches **actives** qu'un joueur peut créer
+  pour lui-même dans la campagne (1 par défaut, `null` = sans limite). Réglé par le meneur ou
+  l'admin avec `set_character_limit(campagne, limite)`.
+- Déclencheur `characters_check_limit` : refuse la création d'une fiche (ou le retour en jeu d'une
+  fiche archivée) par un joueur qui a atteint la limite. Le meneur et l'admin ne sont pas limités
+  et peuvent attribuer une fiche au-delà. Les fiches existantes ne sont pas touchées.
+- `dice_rolls` : seul le meneur de la campagne peut supprimer un jet (règle « jets supprimes »).
+- Côté site (sans changement de base) : jets lancés depuis la fiche (`public/js/jets-fiche.js`,
+  via `roll_dice` et `answer_dice_request`), info-bulles des caractéristiques
+  (`DESCRIPTIONS_CARACS` dans le module du système), onglet « Ma fiche » / « Fiches »,
+  ambiance appliquée seulement à l'affichage de la page suivante (plus de flash clair).

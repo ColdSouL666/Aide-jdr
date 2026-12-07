@@ -2,7 +2,7 @@
 // propositions par les meneurs (validées ou refusées d'un clic par l'admin).
 import { sb } from "./supabase.js";
 import { etat } from "./state.js";
-import { render, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
+import { render, choisirTheme, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
 import { CHAMPS_ARME } from "./inventaire.js";
 
 const PERIODES = ["Années 1920", "Victorien", "Moderne"];
@@ -88,7 +88,7 @@ export async function pageCatalogue() {
     const aValider = propositions.filter((o) => o.status === "propose");
     const mesPropositions = propositions.filter((o) => o.proposed_by === moi.id);
 
-    document.body.dataset.theme = systemes.find((s) => s.id === filtres.systeme)?.theme || "defaut";
+    choisirTheme(systemes.find((s) => s.id === filtres.systeme)?.theme);
     render(`
     <section class="catalogue">
       <h1>Catalogue d'objets</h1>

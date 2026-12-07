@@ -1,7 +1,7 @@
 // Fiches de règles d'un système de jeu (lecture pour tous, modification par l'admin).
 import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
-import { render, esc, message, traduireErreur, confirmerEnDeuxTemps, dateFr } from "./ui.js";
+import { render, choisirTheme, esc, message, traduireErreur, confirmerEnDeuxTemps, dateFr } from "./ui.js";
 import { verifier, chargerCampagne, ongletsCampagne } from "./campagne-commun.js";
 import { miseEnForme } from "./mise-en-forme.js";
 
@@ -18,7 +18,7 @@ export async function pageRegles(p = {}) {
   const systemes = verifier(await sb.from("game_systems").select("id, name, theme").order("name"));
   if (!systemeId) systemeId = systemes[0]?.id;
   const systeme = systemes.find((s) => s.id === systemeId);
-  if (!ctx) document.body.dataset.theme = systeme?.theme || "defaut";
+  if (!ctx) choisirTheme(systeme?.theme);
 
   const fiches = verifier(await sb.from("rules_sheets")
     .select("id, slug, title, icon, summary, body, position, updated_at")

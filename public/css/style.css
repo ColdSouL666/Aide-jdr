@@ -1010,3 +1010,112 @@ button.bouton-jet:hover, button.bouton-degats:hover { background: rgba(124, 37, 
   .j-boutons input { flex: 1 1 auto; width: auto; min-width: 0; }
   .jet-flottant { left: 8px; right: 8px; bottom: 8px; width: auto; }
 }
+
+/* --- V9 : barre de chargement entre deux pages ------------------------- */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 100;
+  background: var(--accent); opacity: 0; pointer-events: none;
+}
+body.page-en-chargement::before { opacity: 1; animation: barre-chargement 2.5s ease-out forwards; }
+body[data-theme="dossier"].page-en-chargement::before { background: #c9b48a; }
+@keyframes barre-chargement { from { width: 0; } 30% { width: 45%; } to { width: 85%; } }
+
+/* --- V9 : onglet « Ma fiche » / « Fiches » ----------------------------- */
+.onglets-campagne { position: relative; z-index: 20; }
+.onglet-fiches { position: relative; }
+.onglet-fiches summary {
+  list-style: none; cursor: pointer; padding: 8px 14px; color: var(--encre-douce); font-family: var(--police-titre);
+  border: 1px solid transparent; border-bottom: 0; border-radius: var(--rayon) var(--rayon) 0 0;
+}
+.onglet-fiches summary::-webkit-details-marker { display: none; }
+.onglet-fiches.actif summary { background: var(--papier); color: var(--encre); border-color: var(--trait); }
+body[data-theme="dossier"] .onglet-fiches summary { color: #c9b48a; }
+body[data-theme="dossier"] .onglet-fiches summary:hover { color: #f3e7c9; }
+body[data-theme="dossier"] .onglet-fiches.actif summary { color: var(--encre); border-color: #b89c6a; }
+.onglet-fiches .fleche { font-size: .75em; }
+.menu-fiches {
+  position: absolute; top: 100%; left: 0; z-index: 30; min-width: 240px; max-width: 90vw; max-height: 60vh; overflow-y: auto;
+  background: var(--papier); border: 1px solid var(--trait); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); padding: 6px 0; margin-top: 2px;
+}
+.onglets-campagne .menu-fiches a {
+  display: block; border: 0; border-radius: 0; padding: 7px 14px; color: var(--encre); font-family: var(--police-texte);
+}
+body[data-theme="dossier"] .onglets-campagne .menu-fiches a { color: var(--encre); }
+.onglets-campagne .menu-fiches a:hover, .onglets-campagne .menu-fiches a.courante { background: rgba(124, 37, 22, .08); }
+.menu-fiches small { color: var(--encre-douce); }
+.tete-campagne + .dossier-fiche { border-top-left-radius: 0; }
+
+/* --- V9 : limite de fiches par joueur ---------------------------------- */
+.limite-fiches { border: 1px solid var(--trait); background: rgba(255, 255, 255, .3); padding: 10px 12px; margin: 14px 0; }
+.limite-fiches label { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.limite-fiches select { width: auto; }
+.limite-fiches p { margin: 6px 0 0; font-size: .88rem; }
+.compte-fiches { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.complet { color: var(--accent); }
+.limite-atteinte { border-left: 3px solid var(--trait); padding-left: 10px; }
+
+/* --- V9 : jets et info-bulles sur la fiche ------------------------------ */
+.astuce-jet { font-size: .85rem; color: var(--encre-douce); margin: 6px 0 0; }
+button.carac-info {
+  border: 0; border-bottom: 1px dotted var(--encre-douce); border-radius: 0; background: none; padding: 0; color: inherit;
+  font: inherit; cursor: help; justify-self: start;
+}
+button.carac-info:hover, button.carac-info:focus-visible { color: var(--accent); border-bottom-color: var(--accent); outline: none; }
+[data-jet][role="button"], .lancable[data-jet] { cursor: pointer; border-radius: 3px; }
+.competence-nom[data-jet]:hover, .competence-nom[data-jet]:focus-visible,
+.lancable[data-jet]:hover, .lancable[data-jet]:focus-visible { background: rgba(124, 37, 22, .1); outline: none; }
+.competence-nom[data-jet]:hover::after, .lancable[data-jet]:hover::after { content: " 🎲"; font-size: .8em; }
+.de-ligne { border: 0; background: transparent; padding: 2px 4px; font-size: 1rem; opacity: .7; }
+.de-ligne:hover, .de-ligne:focus-visible { opacity: 1; background: rgba(124, 37, 22, .1); }
+.cellule-jet { width: 1%; white-space: nowrap; }
+
+.bulle-carac {
+  position: absolute; z-index: 75; width: 300px; max-width: calc(100vw - 16px); background: #2b2118; color: #f3e7c9;
+  padding: 10px 12px; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); font-size: .88rem; line-height: 1.4;
+  font-family: var(--police-texte);
+}
+.bulle-carac::before {
+  content: ""; position: absolute; top: -7px; left: var(--fleche, 30px);
+  border: 7px solid transparent; border-top: 0; border-bottom-color: #2b2118;
+}
+.bulle-carac h4 { margin: 0 0 4px; font-family: var(--police-titre); font-weight: normal; font-size: 1.05rem; color: #fff; }
+.bulle-carac h4 small { color: #c9b48a; font-size: .8rem; }
+.bulle-carac p { margin: 0 0 6px; }
+.bulle-carac .sert { color: #c9b48a; font-size: .82rem; }
+.bulle-carac .seuils { display: flex; gap: 6px; margin-top: 8px; }
+.bulle-carac .seuils button { flex: 1; background: #f3e7c9; color: #2b2118; border: 0; padding: 5px 4px; font-size: .8rem; line-height: 1.2; }
+.bulle-carac .seuils button:hover, .bulle-carac .seuils button:focus-visible { background: #fff; }
+.bulle-carac .seuils b { display: block; font-family: var(--police-titre); font-weight: normal; font-size: 1rem; }
+
+.bouton-lanceur { position: fixed; right: 18px; bottom: 18px; z-index: 65; border-radius: 999px; padding: 10px 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+.bouton-lanceur .non-lus { display: inline-block; background: #a8741a; color: #fff; border-radius: 999px; font-size: .75rem; padding: 0 7px; margin-left: 4px; }
+.bouton-lanceur .non-lus[hidden] { display: none; }
+.bouton-lanceur.demande-en-attente { animation: appel 1.6s ease-in-out 3; }
+@keyframes appel { 50% { transform: scale(1.08); } }
+body.panneau-ouvert .bouton-lanceur { display: none; }
+.jet-flottant-fiche { bottom: 76px; }
+.jet-flottant .relancer { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.jet-flottant .choix-visi { font-size: .8rem; color: var(--encre-douce); margin: 8px 0 0; }
+.jet-flottant .choix-visi label { display: flex; flex-direction: row; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0; font-size: .8rem; }
+.jet-flottant .choix-visi select { width: auto; padding: 2px 6px; font-size: .8rem; }
+.jet-flottant .ligne-suite:empty { display: none; }
+
+.panneau-lanceur .panneau-corps h3 { font-family: var(--police-titre); font-weight: normal; font-size: 1.05rem; margin: 14px 0 6px; border-bottom: 1px solid var(--trait); }
+.panneau-lanceur .panneau-corps h3 small { font-family: var(--police-texte); font-size: .78rem; color: var(--encre-douce); }
+.panneau-lanceur .des-rapides { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.panneau-lanceur .bouton-lancer { width: 100%; margin-top: 8px; }
+.panneau-lanceur .mini-fil { list-style: none; padding: 0; margin: 0; }
+.panneau-lanceur .mini-fil li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dotted var(--trait); padding: 6px 0; font-size: .86rem; }
+.panneau-lanceur .mini-fil b { font-family: var(--police-titre); font-weight: normal; font-size: 1.15rem; }
+.panneau-lanceur .mini-fil .verdict { font-size: .66rem; margin: 0; transform: none; }
+.panneau-lanceur .options-jet { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.panneau-lanceur .options-jet label:first-child { grid-column: 1 / -1; }
+button.lien { border: 0; background: none; padding: 0 4px; text-decoration: underline; font-size: .85rem; color: var(--accent); }
+
+@media (max-width: 600px) {
+  .panneau-lanceur .des-rapides { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .jet-flottant-fiche { left: 8px; right: 8px; width: auto; bottom: 70px; }
+  .bouton-lanceur { right: 10px; bottom: 10px; }
+  .onglet-fiches { position: static; }
+  .menu-fiches { left: 8px; right: 8px; }
+}

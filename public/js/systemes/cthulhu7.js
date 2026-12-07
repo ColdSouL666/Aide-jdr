@@ -9,6 +9,20 @@ export const CARACS = [
   ["APP", "Apparence"], ["INT", "Intelligence"], ["POU", "Pouvoir"], ["EDU", "Éducation"],
 ];
 
+// Info-bulles des caractéristiques (V9) : [ce qu'elle mesure, à quoi elle sert].
+export const DESCRIPTIONS_CARACS = {
+  FOR: ["Puissance musculaire : soulever, pousser, tenir bon, enfoncer une porte.", "Sert à l'Impact et à la Carrure (avec TAI)."],
+  CON: ["Santé, endurance et résistance : maladies, poisons, efforts prolongés.", "Sert aux points de vie (avec TAI)."],
+  TAI: ["Corpulence : la taille et le poids réunis.", "Sert aux points de vie, à l'Impact, à la Carrure et au Mouvement."],
+  DEX: ["Agilité, adresse et vivacité des réflexes.", "Esquive de base = DEX / 2. Décide qui agit en premier en combat."],
+  APP: ["Charme physique et présence : la première impression laissée.", "Aide dans les relations sociales (Charme, Baratin…)."],
+  INT: ["Raisonnement, mémoire et intuition.", "Jet d'Idée quand l'enquête piétine."],
+  POU: ["Force de volonté et aptitude à la magie.", "SAN de départ = POU ; points de magie = POU / 5."],
+  EDU: ["Connaissances acquises par l'étude et l'expérience.", "Jet de Savoir ; base de la Langue maternelle."],
+  Chance: ["La bonne fortune du personnage.", "Jet de Chance quand seul le hasard décide."],
+};
+export const NOMS_CARACS = Object.fromEntries([...CARACS, ["Chance", "Chance"]]);
+
 // Compétences de base. « base » peut dépendre d'une caractéristique.
 // « spec » = la compétence demande une spécialité (ex. Science : Chimie).
 const COMPETENCES = [
@@ -287,6 +301,47 @@ export function valeurSeuil(data, cle) {
   return null;
 }
 
+// Jet lancé depuis la fiche (V9) : cle = comp:<id> | carac:<k> | san | chance | arme:<i>.
+// Renvoie { nom, expr, seuil, degats } ; pour une arme, seuil = compétence d'attaque
+// (null si on ne la trouve pas) et degats = jet de dégâts.
+const sansAccent = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+function competenceArme(d, texte) {
+  const t = sansAccent(texte);
+  if (!t) return null;
+  const lignes = d.competences.map((c) => ({ c, nom: sansAccent(nomCompetence(c)) }));
+  let l = lignes.find((x) => x.nom === t) || lignes.find((x) => x.nom.includes(t)) || lignes.find((x) => t.includes(x.nom));
+  if (!l) {
+    const id = /poing|pistolet|revolver/.test(t) ? "poing" : /fusil|carabine/.test(t) ? "fusil"
+      : /corps|rapproche|mains nues|couteau|poing americain/.test(t) ? "corps" : /lancer/.test(t) ? "lancer" : null;
+    l = id && lignes.find((x) => x.c.id === id);
+  }
+  return l ? { nom: nomCompetence(l.c), v: valeurCompetence(l.c, d.carac) } : null;
+}
+
+export function jetDepuisFiche(data, cle, armesInv = []) {
+  const d = completer(data);
+  if (cle.startsWith("comp:")) {
+    const c = d.competences.find((x) => x.id === cle.slice(5));
+    return c ? { nom: nomCompetence(c) || "Compétence", expr: "1d100", seuil: valeurCompetence(c, d.carac) } : null;
+  }
+  if (cle.startsWith("carac:")) {
+    const k = cle.slice(6), v = n(d.carac[k]);
+    return v === null ? null : { nom: NOMS_CARACS[k] || k, expr: "1d100", seuil: v };
+  }
+  if (cle === "san" || cle === "chance") {
+    const v = n(d.etat[cle]);
+    return v === null ? null : { nom: cle === "san" ? "Santé mentale" : "Chance", expr: "1d100", seuil: v };
+  }
+  if (cle.startsWith("arme:")) {
+    const a = [...d.armes, ...armesInv][+cle.slice(5)];
+    if (!a) return null;
+    const comp = competenceArme(d, a.competence);
+    return { nom: a.nom || "Arme", expr: "1d100", seuil: comp?.v ?? null, competence: comp?.nom,
+      degats: degatsEnJet(a.degats, calculer(d).impact) };
+  }
+  return null;
+}
+
 // --- Affichage --------------------------------------------------------
 
 const attrs = (path, ed) => `data-path="${path}" ${ed ? "" : "disabled"}`;
@@ -317,8 +372,8 @@ function blocIdentite(d, ed) {
 function blocCaracs(d, ed) {
   const c = d.carac;
   const carte = (cle, nom) => `
-    <div class="carac" title="${nom}">
-      <span class="carac-nom">${cle === "EDU" ? "ÉDU" : cle}</span>
+    <div class="carac">
+      <button type="button" class="carac-nom carac-info" data-carac="${cle}" aria-label="${nom} : description et jet" data-titre="${nom}">${cle === "EDU" ? "ÉDU" : cle}</button>
       ${nombre("carac." + cle, c[cle], ed, `aria-label="${nom}"`)}
       <span class="carac-div" title="Difficile (moitié) · Extrême (cinquième)"><span data-calc="demi:${cle}">${moitie(c[cle])}</span><span data-calc="cinq:${cle}">${cinquieme(c[cle])}</span></span>
     </div>`;
@@ -329,12 +384,14 @@ function blocCaracs(d, ed) {
   </section>`;
 }
 
-function blocEtat(d, ed) {
+function blocEtat(d, ed, jets = false) {
   const calc = calculer(d);
   const e = d.etat;
+  const lance = (cle, nom) => jets && cle !== "pv" && cle !== "pm"
+    ? `<span class="lancable" data-jet="${cle}" role="button" tabindex="0" title="Lancer ${nom}">${nom}</span>` : nom;
   const jauge = (cle, nom, max, memo) => `
     <div class="jauge">
-      <span class="jauge-nom">${nom}${memo ? " " + aide(memo) : ""}</span>
+      <span class="jauge-nom">${lance(cle, nom)}${memo ? " " + aide(memo) : ""}</span>
       <span class="jauge-valeurs">${nombre("etat." + cle, e[cle], ed, `aria-label="${nom} actuels"`)}
         <span class="jauge-max">/ <span data-calc="${max}">${calc[max] ?? ""}</span></span></span>
     </div>`;
@@ -345,7 +402,7 @@ function blocEtat(d, ed) {
       ${jauge("pv", "Points de vie", "pvMax", "pv")}
       ${jauge("pm", "Points de magie", "pmMax")}
       ${jauge("san", "Santé mentale", "sanMax", "san")}
-      <div class="jauge"><span class="jauge-nom">Chance ${aide("chance")}</span>
+      <div class="jauge"><span class="jauge-nom">${lance("chance", "Chance")} ${aide("chance")}</span>
         <span class="jauge-valeurs">${nombre("etat.chance", e.chance, ed, 'aria-label="Chance actuelle"')}</span></div>
     </div>
     <dl class="derives">
@@ -360,14 +417,14 @@ function blocEtat(d, ed) {
   </section>`;
 }
 
-function blocCompetences(d, ed) {
+function blocCompetences(d, ed, jets = false) {
   const ligne = (c, i) => {
     const v = valeurCompetence(c, d.carac);
     const perso = !COMPETENCES.some(([id]) => id === c.id);
     return `
     <li class="competence ${n(c.valeur) !== null && n(c.valeur) > baseCompetence(c, d.carac) ? "amelioree" : ""}">
       <input type="checkbox" class="coche" title="Cochée pour la phase d'expérience" aria-label="Cocher ${esc(c.nom)}" ${attrs(`competences.${i}.coche`, ed)} ${c.coche ? "checked" : ""}>
-      <span class="competence-nom">
+      <span class="competence-nom" ${jets && c.nom ? `data-jet="comp:${esc(c.id)}" role="button" tabindex="0" title="Lancer ${esc(c.nom)}"` : ""}>
         ${perso && ed ? champ(`competences.${i}.nom`, c.nom, ed, 'class="nom-perso" placeholder="Nom de la compétence"') : esc(c.nom)}
         ${c.spec !== null ? champ(`competences.${i}.spec`, c.spec, ed, 'class="spec" placeholder="spécialité"') : ""}
         <small class="base">(<span data-calc="base:${i}">${baseCompetence(c, d.carac)}</span>%)</small>
@@ -388,18 +445,19 @@ function blocCompetences(d, ed) {
   </section>`;
 }
 
-function blocArmes(d, ed, armesInv = []) {
+function blocArmes(d, ed, armesInv = [], jets = false) {
+  const de = (i) => jets ? `<td class="cellule-jet"><button type="button" class="de-ligne" data-jet="arme:${i}" title="Lancer l'attaque puis les dégâts" aria-label="Lancer cette arme">🎲</button></td>` : "";
   const cols = [["nom", "Arme"], ["competence", "Compétence"], ["degats", "Dégâts"], ["portee", "Portée"],
     ["attaques", "Att./round"], ["munitions", "Munitions"], ["panne", "Panne"]];
   return `
   <section class="bloc bloc-armes">
     <h2>Armes ${aide("armes")}</h2>
     <div class="tableau-defilant"><table class="table-armes">
-      <thead><tr>${cols.map(([, t]) => `<th>${t}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead>
-      <tbody>${d.armes.map((a, i) => `<tr>${cols.map(([k, t]) =>
+      <thead><tr>${jets ? "<th></th>" : ""}${cols.map(([, t]) => `<th>${t}</th>`).join("")}${ed ? "<th></th>" : ""}</tr></thead>
+      <tbody>${d.armes.map((a, i) => `<tr>${de(i)}${cols.map(([k, t]) =>
         `<td data-label="${t}">${champ(`armes.${i}.${k}`, a[k], ed, `aria-label="${t}"`)}</td>`).join("")}
         ${ed ? `<td><button type="button" class="petit retirer-ligne" data-retirer-arme="${i}" aria-label="Retirer l'arme">✕</button></td>` : ""}</tr>`).join("")}
-      ${armesInv.map((a) => `<tr class="arme-inventaire">${cols.map(([k, t]) =>
+      ${armesInv.map((a, j) => `<tr class="arme-inventaire">${de(d.armes.length + j)}${cols.map(([k, t]) =>
         `<td data-label="${t}"><span class="valeur-fixe">${esc(a[k] ?? "")}</span>${k === "nom" ? ` <small class="discret">(inventaire)</small>` : ""}</td>`).join("")}
         ${ed ? "<td></td>" : ""}</tr>`).join("")}
       </tbody>
@@ -467,16 +525,18 @@ export function completer(data) {
 // extra : { inventaireHtml, armesInventaire } fournis par la page fiche.
 // Ordre : identité, caractéristiques et état côte à côte ; compétences sur
 // deux colonnes ; armes et équipement ; enfin histoire et notes.
+// extra.jets : rendre les compétences, SAN, Chance et armes cliquables pour lancer (V9).
 export function afficher(d, ed, extra = {}) {
+  const jets = !!extra.jets;
   return `
   <div class="fiche-cthulhu">
     <div class="fiche-haut">
       ${blocIdentite(d, ed)}
       ${blocCaracs(d, ed)}
-      ${blocEtat(d, ed)}
+      ${blocEtat(d, ed, jets)}
     </div>
-    ${blocCompetences(d, ed)}
-    ${blocArmes(d, ed, extra.armesInventaire)}
+    ${blocCompetences(d, ed, jets)}
+    ${blocArmes(d, ed, extra.armesInventaire, jets)}
     ${blocInventaire(d, ed, extra.inventaireHtml)}
     ${blocHistoire(d, ed)}
     ${blocNotes(d, ed)}
