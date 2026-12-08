@@ -1119,3 +1119,56 @@ button.lien { border: 0; background: none; padding: 0 4px; text-decoration: unde
   .onglet-fiches { position: static; }
   .menu-fiches { left: 8px; right: 8px; }
 }
+
+/* --- V10 : menus sur téléphone ------------------------------------------
+   L'en-tête passe au-dessus de la barre d'onglets de campagne (z-index 20),
+   sinon celle-ci le recouvre quand on fait défiler la page. */
+.entete { z-index: 40; }
+.bouton-menu, .retour-campagnes { display: none; }
+
+@media (max-width: 760px) {
+  /* En-tête sur une ligne : logo + bouton « ☰ Menu » */
+  .entete { flex-wrap: nowrap; height: 48px; padding: 0 10px 0 14px; box-sizing: border-box; }
+  .bouton-menu {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 1rem;
+    background: transparent; color: var(--encre); border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: none;
+  }
+  body[data-theme="dossier"] .bouton-menu { color: #f3e7c9; border-color: #6a5940; }
+  .entete .menu { display: none; }
+  body.menu-ouvert .entete .menu {
+    display: flex; flex-direction: column; gap: 2px; position: absolute; top: 100%; right: 8px; min-width: 210px;
+    background: var(--papier); border: 1px solid var(--trait); border-radius: 0 0 8px 8px; padding: 6px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+  }
+  body[data-theme="dossier"].menu-ouvert .entete .menu { background: #2f261c; border-color: #1f1912; }
+  body.menu-ouvert .entete .menu a { padding: 11px 14px; font-size: 1.05rem; }
+
+  /* Titre de campagne : bouton ‹ (retour à Mes campagnes) à la place de la ligne « ← Mes campagnes » */
+  .tete-campagne { display: contents; }
+  .tete-campagne .fil { display: none; }
+  .tete-campagne h1 { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.35rem; margin: 0 0 8px; }
+  .titre-campagne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .retour-campagnes {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 38px; height: 38px; box-sizing: border-box;
+    border: 1px solid var(--trait); border-radius: 50%; padding-bottom: 3px;
+    color: var(--encre); text-decoration: none; font: 1.7rem/1 Georgia, serif;
+  }
+  body[data-theme="dossier"] .retour-campagnes { color: #f3e7c9; border-color: #8a7350; }
+
+  /* Onglets sur une seule ligne qui défile de côté, collée sous l'en-tête, sans icônes */
+  .onglets-campagne {
+    position: sticky; top: 48px; z-index: 30;
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 -16px; padding: 6px 16px 0; background: var(--fond); border-bottom: 1px solid var(--trait);
+  }
+  body[data-theme="dossier"] .onglets-campagne { background: #4a3b2b; border-color: #2f261c; }
+  .onglets-campagne::-webkit-scrollbar { display: none; }
+  .onglets-campagne > * { flex: 0 0 auto; white-space: nowrap; }
+  .onglets-campagne .ico { display: none; }
+  .onglets-campagne a, .onglet-fiches summary { padding: 8px 12px; }
+  .onglets-campagne .menu-fiches { position: fixed; top: 96px; left: 8px; right: 8px; max-width: none; }
+  .tete-campagne + * { border-top-left-radius: var(--rayon); margin-top: 10px; }
+}
+@media (max-width: 600px) {
+  .onglets-campagne { margin: 0 -12px; padding: 6px 12px 0; }
+}

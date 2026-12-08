@@ -30,6 +30,16 @@ export function render(html) {
   finChargement();
   app().innerHTML = html;
   window.scrollTo(0, 0);
+  centrerOngletActif();
+}
+
+// Téléphone : les onglets de campagne tiennent sur une ligne qui défile de côté ;
+// on amène l'onglet de la page affichée au milieu de la barre.
+function centrerOngletActif() {
+  const nav = app().querySelector(".onglets-campagne");
+  const actif = nav?.querySelector(":scope > .actif");
+  if (!nav || !actif || nav.scrollWidth <= nav.clientWidth) return;
+  nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
 }
 
 // Affiche un message (succès / erreur) dans une zone .message du formulaire.
