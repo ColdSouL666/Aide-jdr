@@ -88,7 +88,8 @@ export async function pageCatalogue() {
     const aValider = propositions.filter((o) => o.status === "propose");
     const mesPropositions = propositions.filter((o) => o.proposed_by === moi.id);
 
-    choisirTheme(systemes.find((s) => s.id === filtres.systeme)?.theme);
+    const sys = systemes.find((s) => s.id === filtres.systeme);
+    choisirTheme(sys?.theme, sys?.name);
     render(`
     <section class="catalogue">
       <h1>Catalogue d'objets</h1>

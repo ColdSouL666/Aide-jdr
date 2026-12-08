@@ -4,7 +4,7 @@
 
 | Table | Rôle |
 |---|---|
-| `game_systems` | Systèmes de jeu (`cthulhu7`). `theme` choisit l'ambiance visuelle (`body[data-theme]`). |
+| `game_systems` | Systèmes de jeu (`cthulhu7`, `mothership` depuis la V11). `theme` choisit l'ambiance visuelle (`body[data-theme]`). |
 | `profiles` | Un profil par compte : pseudo, `is_admin`, `is_active`. Créé par le déclencheur d'inscription. |
 | `invitation_codes` | Codes à usage unique. `is_founder` = le premier code, qui donne le rôle admin puis est supprimé. |
 | `campaigns` | Campagnes, créées par l'admin uniquement. |
@@ -140,3 +140,18 @@ Script : `supabase/09_limite_fiches_jets.sql`.
   via `roll_dice` et `answer_dice_request`), info-bulles des caractéristiques
   (`DESCRIPTIONS_CARACS` dans le module du système), onglet « Ma fiche » / « Fiches »,
   ambiance appliquée seulement à l'affichage de la page suivante (plus de flash clair).
+
+
+## V11 (en place) – Mothership
+
+Script : `supabase/10_mothership.sql`.
+
+- Nouvelle ligne `game_systems` : `mothership`, thème `mothership`. Pas encore de fiche
+  (pas de module dans `public/js/systemes/`), ni de règles, ni d'objets de catalogue.
+- Thème `mothership` : clair par défaut (`data-theme="mothership-labo"`), sombre au choix
+  (`mothership-station`) avec le bouton ☾ / ☀ de l'en-tête. Choix gardé dans le navigateur
+  (`localStorage`, clé `ambiance-mothership`). Les variantes sont listées dans `public/js/ui.js`.
+- Le nom du système s'affiche à côté de « Aide JdR » dans les pages d'une campagne, d'une fiche,
+  des règles et du catalogue (`choisirTheme(theme, nom)`).
+- Lanceur de dés : jet proposé à l'ouverture et préréglages propres à chaque système
+  (`desDuSysteme()` dans `public/js/des.js`).

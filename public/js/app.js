@@ -1,6 +1,6 @@
 // Point d'entrée du site : gestion de la session et navigation entre les pages.
 import { sb } from "./supabase.js";
-import { render, esc, choisirTheme, debutChargement, finChargement } from "./ui.js";
+import { render, esc, choisirTheme, basculerAmbiance, debutChargement, finChargement } from "./ui.js";
 import { etat, naviguer } from "./state.js";
 import * as auth from "./pages-auth.js";
 import * as campagnes from "./pages-campagnes.js";
@@ -44,6 +44,7 @@ function ouvrirMenu(ouvert) {
   document.body.classList.toggle("menu-ouvert", ouvert);
   document.getElementById("bouton-menu").setAttribute("aria-expanded", String(ouvert));
 }
+document.getElementById("bascule-ambiance").addEventListener("click", basculerAmbiance);
 document.getElementById("bouton-menu").addEventListener("click", (e) => {
   e.stopPropagation();
   ouvrirMenu(!document.body.classList.contains("menu-ouvert"));

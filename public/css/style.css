@@ -1124,11 +1124,28 @@ button.lien { border: 0; background: none; padding: 0 4px; text-decoration: unde
    L'en-tête passe au-dessus de la barre d'onglets de campagne (z-index 20),
    sinon celle-ci le recouvre quand on fait défiler la page. */
 .entete { z-index: 40; }
-.bouton-menu, .retour-campagnes { display: none; }
+.bouton-menu { display: none; }
+
+/* V11 : bouton ‹ (retour à Mes campagnes) devant le titre, sur ordinateur aussi */
+.tete-campagne h1 { display: flex; align-items: center; gap: 12px; }
+.retour-campagnes {
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; height: 40px; box-sizing: border-box;
+  border: 1px solid var(--trait); border-radius: 50%; padding-bottom: 3px;
+  color: var(--encre); text-decoration: none; font: 1.7rem/1 Georgia, serif;
+}
+.retour-campagnes:hover { border-color: var(--accent); color: var(--accent); }
+body[data-theme="dossier"] .retour-campagnes { color: #f3e7c9; border-color: #8a7350; }
 
 @media (max-width: 760px) {
   /* En-tête sur une ligne : logo + bouton « ☰ Menu » */
   .entete { flex-wrap: nowrap; height: 48px; padding: 0 10px 0 14px; box-sizing: border-box; }
+  .marque { min-width: 0; flex: 1 1 auto; gap: 8px; }
+  .logo { white-space: nowrap; flex: 0 0 auto; }
+  .nom-systeme { overflow: hidden; text-overflow: ellipsis; font-size: .72rem; min-width: 0; padding: 1px 8px; }
+  .bouton-menu { flex: 0 0 auto; white-space: nowrap; }
+  .bouton-menu .mot-menu { display: none; }
+  body[data-theme="mothership-labo"] .logo::after { display: none !important; }
+  body[data-theme="mothership-station"] .logo { letter-spacing: .1em; font-size: .95rem; }
   .bouton-menu {
     display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 1rem;
     background: transparent; color: var(--encre); border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: none;
@@ -1143,17 +1160,11 @@ button.lien { border: 0; background: none; padding: 0 4px; text-decoration: unde
   body[data-theme="dossier"].menu-ouvert .entete .menu { background: #2f261c; border-color: #1f1912; }
   body.menu-ouvert .entete .menu a { padding: 11px 14px; font-size: 1.05rem; }
 
-  /* Titre de campagne : bouton ‹ (retour à Mes campagnes) à la place de la ligne « ← Mes campagnes » */
+  /* Titre de campagne sur une ligne, coupé si trop long */
   .tete-campagne { display: contents; }
-  .tete-campagne .fil { display: none; }
-  .tete-campagne h1 { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.35rem; margin: 0 0 8px; }
+  .tete-campagne h1 { gap: 10px; min-width: 0; font-size: 1.35rem; margin: 0 0 8px; }
   .titre-campagne { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .retour-campagnes {
-    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 38px; height: 38px; box-sizing: border-box;
-    border: 1px solid var(--trait); border-radius: 50%; padding-bottom: 3px;
-    color: var(--encre); text-decoration: none; font: 1.7rem/1 Georgia, serif;
-  }
-  body[data-theme="dossier"] .retour-campagnes { color: #f3e7c9; border-color: #8a7350; }
+  .retour-campagnes { flex-basis: 38px; height: 38px; }
 
   /* Onglets sur une seule ligne qui défile de côté, collée sous l'en-tête, sans icônes */
   .onglets-campagne {
@@ -1172,3 +1183,239 @@ button.lien { border: 0; background: none; padding: 0 4px; text-decoration: unde
 @media (max-width: 600px) {
   .onglets-campagne { margin: 0 -12px; padding: 6px 12px 0; }
 }
+
+/* --- V11 : nom du système de jeu et bouton d'ambiance dans l'en-tête ---- */
+.marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nom-systeme { font-size: .78rem; padding: 2px 10px; border: 1px solid var(--trait); border-radius: 999px;
+  color: var(--encre-douce); white-space: nowrap; font-family: var(--police-texte); }
+.nom-systeme[hidden] { display: none; }
+body[data-theme="dossier"] .nom-systeme { color: #c9b48a; border-color: #6a5940; }
+.bascule-ambiance { margin-left: auto; padding: 0; width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; line-height: 1;
+  border-color: var(--trait); color: var(--encre); background: transparent; }
+.bascule-ambiance[hidden] { display: none; }
+@media (max-width: 760px) {
+  .bascule-ambiance { flex: 0 0 36px; margin-left: 0; }
+}
+
+/* =====================================================================
+   V11 : Mothership. Thème clair par défaut, thème sombre au choix
+   « Coque blanche » : clair, par défaut   (data-theme="mothership-labo")
+   « Passerelle » : sombre, au choix de chacun (data-theme="mothership-station")
+   Polices chargées dans index.html.
+   Trois couleurs seulement : noir, blanc, rouge. Formes arrondies.
+   ===================================================================== */
+
+/* ---------- Commun aux deux propositions ---------- */
+body[data-theme^="mothership"] { --rayon: 14px; }
+body[data-theme^="mothership"] .carte { border-radius: 24px; }
+body[data-theme^="mothership"] button, body[data-theme^="mothership"] a.bouton { border-radius: 999px; }
+body[data-theme^="mothership"] input, body[data-theme^="mothership"] select { border-radius: 12px; }
+body[data-theme^="mothership"] .tampon { transform: none; border-radius: 999px; padding: 2px 14px; font-size: .72rem; letter-spacing: .18em; }
+body[data-theme^="mothership"] .verdict { transform: none; border-radius: 999px; padding: 1px 10px; }
+body[data-theme^="mothership"] h2 { border-bottom-style: solid; }
+body[data-theme^="mothership"] .fil-table { border-left-style: solid; }
+body[data-theme^="mothership"] .entree { border-bottom-style: solid; }
+body[data-theme^="mothership"] .entree .case-total { border-radius: 16px; }
+body[data-theme^="mothership"] .resultat-jet { border-radius: 20px; }
+body[data-theme^="mothership"] .groupe { border-radius: 16px; }
+body[data-theme^="mothership"] .des-rapides button { border-radius: 18px; }
+body[data-theme^="mothership"] .zone-demande { border-radius: 20px; border-style: solid; border-width: 1px; }
+body[data-theme^="mothership"] .f-d6 { border-radius: 9px; }
+body[data-theme^="mothership"] .des-rapides .forme.f-d6 { border-radius: 9px; }
+body[data-theme^="mothership"] .onglets-campagne { gap: 6px; margin-bottom: 14px; }
+body[data-theme^="mothership"] .onglets-campagne a { border-radius: 999px; border: 1px solid transparent; padding: 7px 16px; }
+body[data-theme^="mothership"] .tete-campagne + .carte { border-top-left-radius: 24px; }
+body[data-theme^="mothership"] .liste li { border-bottom-style: solid; }
+body[data-theme^="mothership"] .texte-tape { line-height: 1.7; }
+
+/* ---------- A · Passerelle (sombre) ---------- */
+body[data-theme="mothership-station"] {
+  --fond: #050506;
+  --papier: #101012;
+  --encre: #f2f2f2;
+  --encre-douce: #8d8d93;
+  --trait: #2a2a2f;
+  --accent: #ff2b2b;
+  --accent-texte: #fff;
+  --vert: #f2f2f2;
+  --police-texte: "Exo 2", system-ui, sans-serif;
+  --police-titre: "Orbitron", "Exo 2", sans-serif;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 43, 43, .10), transparent 55%),
+    linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 100% 32px,
+    linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px) 0 0 / 32px 100%,
+    #050506;
+}
+html:has(body[data-theme="mothership-station"]) { background: #050506; }
+body[data-theme="mothership-station"] h1, body[data-theme="mothership-station"] h2,
+body[data-theme="mothership-station"] .logo, body[data-theme="mothership-station"] .tampon {
+  text-transform: uppercase; letter-spacing: .08em; font-weight: 500;
+}
+body[data-theme="mothership-station"] h1 { font-size: 1.55rem; }
+body[data-theme="mothership-station"] h2 { font-size: .98rem; letter-spacing: .14em; color: #fff; }
+body[data-theme="mothership-station"] h2::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 10px; vertical-align: 2px; box-shadow: 0 0 8px var(--accent); }
+body[data-theme="mothership-station"] .entete { background: rgba(8, 8, 10, .92); border-bottom: 1px solid #1d1d21; backdrop-filter: blur(6px); }
+body[data-theme="mothership-station"] .logo { color: #fff; font-size: 1.05rem; letter-spacing: .2em; }
+body[data-theme="mothership-station"] .logo::first-letter { color: var(--accent); }
+body[data-theme="mothership-station"] .menu a { color: #9a9aa0; border-radius: 999px; padding: 6px 14px; text-transform: uppercase; font-size: .8rem; letter-spacing: .1em; }
+body[data-theme="mothership-station"] .menu a.actif, body[data-theme="mothership-station"] .menu a:hover { color: #fff; background: #1b1b1f; box-shadow: inset 0 0 0 1px #34343a; }
+body[data-theme="mothership-station"] .carte {
+  background: linear-gradient(180deg, #131316, #0d0d0f);
+  border: 1px solid #26262b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 20px 50px rgba(0, 0, 0, .6);
+}
+body[data-theme="mothership-station"] .tampon { color: var(--accent); border: 1px solid rgba(255, 43, 43, .6); background: rgba(255, 43, 43, .08); }
+body[data-theme="mothership-station"] .tete-campagne h1, body[data-theme="mothership-station"] .tete-campagne .fil a { color: #fff; }
+body[data-theme="mothership-station"] .fil a { color: #9a9aa0; text-transform: uppercase; font-size: .78rem; letter-spacing: .12em; }
+body[data-theme="mothership-station"] .onglets-campagne a { color: #9a9aa0; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; background: #0d0d0f; border-color: #222226; }
+body[data-theme="mothership-station"] .onglets-campagne a:hover { color: #fff; border-color: #3a3a40; }
+body[data-theme="mothership-station"] .onglets-campagne a.actif { color: #fff; background: #1a1a1e; border-color: var(--accent); box-shadow: 0 0 12px rgba(255, 43, 43, .35); }
+body[data-theme="mothership-station"] input, body[data-theme="mothership-station"] select, body[data-theme="mothership-station"] textarea {
+  background: #08080a; border-color: #2e2e34; color: #f2f2f2;
+}
+body[data-theme="mothership-station"] button.principal { box-shadow: 0 0 18px rgba(255, 43, 43, .35); }
+body[data-theme="mothership-station"] button.secondaire { background: transparent; }
+body[data-theme="mothership-station"] .bouton-lancer { text-transform: uppercase; letter-spacing: .2em; font-size: 1.05rem; }
+body[data-theme="mothership-station"] .badge { background: #f2f2f2; color: #000; }
+body[data-theme="mothership-station"] .badge.role-meneur { background: var(--accent); color: #fff; }
+body[data-theme="mothership-station"] .badge.role-joueur { background: transparent; color: #f2f2f2; box-shadow: inset 0 0 0 1px #f2f2f2; }
+body[data-theme="mothership-station"] .des-rapides button { background: #0b0b0d; border-color: #2e2e34; color: #f2f2f2; }
+body[data-theme="mothership-station"] .des-rapides button:hover { border-color: var(--accent); background: #140a0a; }
+body[data-theme="mothership-station"] .des-rapides .forme { background: #f2f2f2; }
+body[data-theme="mothership-station"] .groupe, body[data-theme="mothership-station"] .resultat-jet,
+body[data-theme="mothership-station"] .prereglages button { background: #0b0b0d; border-color: #2a2a2f; color: #f2f2f2; }
+body[data-theme="mothership-station"] .groupe .retirer { color: #8d8d93; border-color: #2e2e34; }
+body[data-theme="mothership-station"] .de { background: #f2f2f2; color: #000; font-family: "Orbitron", sans-serif; font-weight: 700; }
+body[data-theme="mothership-station"] .de.maxi { background: var(--accent); color: #fff; }
+body[data-theme="mothership-station"] .de.mini { background: #55555b; color: #fff; }
+body[data-theme="mothership-station"] .de.ecarte { background: #1e1e22; color: #55555b; }
+body[data-theme="mothership-station"] .legende .l-maxi { background: var(--accent); }
+body[data-theme="mothership-station"] .legende .l-mini { background: #55555b; }
+body[data-theme="mothership-station"] .legende .l-ecarte { background: #1e1e22; }
+body[data-theme="mothership-station"] .entree .case-total { background: #08080a; border: 1px solid #3a3a40; }
+body[data-theme="mothership-station"] .entree .case-total.ok { border-color: #f2f2f2; box-shadow: 0 0 10px rgba(255, 255, 255, .15); }
+body[data-theme="mothership-station"] .entree .case-total.ko { border-color: var(--accent); box-shadow: 0 0 12px rgba(255, 43, 43, .35); }
+body[data-theme="mothership-station"] .entree .tot, body[data-theme="mothership-station"] .total-jet .valeur { font-weight: 700; }
+body[data-theme="mothership-station"] .zone-demande { border-color: rgba(255, 43, 43, .55); background: rgba(255, 43, 43, .04); }
+body[data-theme="mothership-station"] .zone-demande h2 { color: var(--accent); }
+body[data-theme="mothership-station"] .zone-demande h2::before { display: none; }
+body[data-theme="mothership-station"] .en-direct { color: var(--accent); }
+body[data-theme="mothership-station"] .entrees-fil { scrollbar-color: #3a3a40 transparent; }
+body[data-theme="mothership-station"] .entrees-fil::-webkit-scrollbar-thumb { background: #3a3a40; }
+body[data-theme="mothership-station"] .limite-fiches { background: #0b0b0d; border-radius: 16px; }
+body[data-theme="mothership-station"] strong { color: #fff; }
+@media (max-width: 760px) {
+  body[data-theme="mothership-station"] h1 { font-size: 1.05rem !important; }
+  body[data-theme="mothership-station"] .bouton-menu { color: #fff; border-color: #34343a; border-radius: 999px; }
+  body[data-theme="mothership-station"].menu-ouvert .entete .menu { background: #0d0d0f; border-color: #26262b; border-radius: 18px; }
+  body[data-theme="mothership-station"] .retour-campagnes { color: #fff; border-color: #34343a; }
+  body[data-theme="mothership-station"] .onglets-campagne { background: rgba(5, 5, 6, .95); border-color: #1d1d21; padding-bottom: 8px; }
+  body[data-theme^="mothership"] .onglets-campagne { margin-bottom: 0; }
+}
+
+body[data-theme="mothership-station"] .fil-table h2 { font-size: .85rem; }
+body[data-theme="mothership-station"] .en-direct { letter-spacing: .05em; }
+body[data-theme="mothership-station"] h2 small { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+body[data-theme="mothership-station"] .bouton-historique { background: #101012; color: #fff; border: 1px solid var(--accent); box-shadow: 0 0 18px rgba(255, 43, 43, .35); font-family: "Exo 2", sans-serif; font-weight: 600; }
+body[data-theme="mothership-station"] .bouton-historique .non-lus { background: var(--accent); }
+@media (max-width: 960px) {
+  body[data-theme="mothership-station"] .fil-table { background: #0d0d0f; border-color: #2e2e34; border-radius: 26px 26px 0 0; box-shadow: 0 -10px 40px rgba(255, 43, 43, .15); }
+  body[data-theme="mothership-station"] .fond-historique { background: rgba(0, 0, 0, .7); }
+  body[data-theme="mothership-labo"] .fil-table { background: #fff !important; border: 0; border-radius: 30px 30px 0 0 !important; padding: 8px 16px 0 !important; box-shadow: 0 -10px 40px rgba(0, 0, 0, .2); }
+  body[data-theme="mothership-labo"] .fond-historique { background: rgba(11, 11, 12, .45); }
+}
+
+/* ---------- B · Coque blanche (clair) ---------- */
+body[data-theme="mothership-labo"] {
+  --fond: #e6e6e8;
+  --papier: #ffffff;
+  --encre: #0b0b0c;
+  --encre-douce: #6e6e73;
+  --trait: #dadadd;
+  --accent: #e10600;
+  --accent-texte: #fff;
+  --vert: #0b0b0c;
+  --police-texte: "Nunito", system-ui, sans-serif;
+  --police-titre: "Audiowide", "Nunito", sans-serif;
+  background: radial-gradient(circle at 85% 0%, #fff 0, transparent 45%), #e6e6e8;
+}
+html:has(body[data-theme="mothership-labo"]) { background: #e6e6e8; }
+body[data-theme="mothership-labo"] h1 { font-size: 1.7rem; letter-spacing: .01em; }
+body[data-theme="mothership-labo"] h2 { font-size: 1.05rem; border-bottom: 0; padding-bottom: 0; }
+body[data-theme="mothership-labo"] h2::after { content: ""; display: block; height: 3px; width: 34px; border-radius: 3px; background: var(--accent); margin-top: 6px; }
+body[data-theme="mothership-labo"] .fil-table h2::after, body[data-theme="mothership-labo"] .zone-demande h2::after { display: none; }
+body[data-theme="mothership-labo"] .entete {
+  margin: 12px auto 0; max-width: 1168px; width: calc(100% - 32px); border-radius: 999px; top: 12px;
+  background: #0b0b0c; border: 0; padding: 8px 10px 8px 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+body[data-theme="mothership-labo"] .logo { color: #fff; }
+body[data-theme="mothership-labo"] .logo::after { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-left: 6px; }
+body[data-theme="mothership-labo"] .menu a { color: #b8b8bd; border-radius: 999px; padding: 7px 16px; font-weight: 700; }
+body[data-theme="mothership-labo"] .menu a.actif, body[data-theme="mothership-labo"] .menu a:hover { color: #0b0b0c; background: #fff; }
+body[data-theme="mothership-labo"] .carte { border: 0; border-radius: 30px; box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 18px 40px rgba(0, 0, 0, .07); }
+body[data-theme="mothership-labo"] .tampon { color: #fff; background: var(--accent); border: 0; font-family: "Nunito", sans-serif; font-weight: 800; }
+body[data-theme="mothership-labo"] .fil a { color: var(--encre-douce); font-weight: 700; }
+body[data-theme="mothership-labo"] .onglets-campagne { background: #fff; border-radius: 999px; padding: 5px; display: inline-flex; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+body[data-theme="mothership-labo"] .onglets-campagne a { color: #4a4a4f; font-family: "Nunito", sans-serif; font-weight: 700; }
+body[data-theme="mothership-labo"] .onglets-campagne a:hover { background: #f0f0f2; }
+body[data-theme="mothership-labo"] .onglets-campagne a.actif { background: #0b0b0c; color: #fff; border-color: #0b0b0c; }
+@media (min-width: 761px) {
+  body[data-theme="mothership-labo"] .tete-campagne { display: flex; flex-direction: column; align-items: flex-start; }
+}
+body[data-theme="mothership-labo"] input, body[data-theme="mothership-labo"] select, body[data-theme="mothership-labo"] textarea {
+  background: #f3f3f5; border-color: transparent; border-radius: 14px;
+}
+body[data-theme="mothership-labo"] input:focus, body[data-theme="mothership-labo"] select:focus { background: #fff; }
+body[data-theme="mothership-labo"] button { font-weight: 700; }
+body[data-theme="mothership-labo"] button.principal { background: #0b0b0c; border-color: #0b0b0c; }
+body[data-theme="mothership-labo"] .bouton-lancer { background: var(--accent) !important; border-color: var(--accent) !important; box-shadow: 0 10px 24px rgba(225, 6, 0, .3); }
+body[data-theme="mothership-labo"] button.secondaire, body[data-theme="mothership-labo"] #vider { border-color: #0b0b0c; color: #0b0b0c; background: #fff; }
+body[data-theme="mothership-labo"] .badge { background: #0b0b0c; }
+body[data-theme="mothership-labo"] .badge.role-meneur { background: var(--accent); }
+body[data-theme="mothership-labo"] .badge.role-joueur { background: #fff; color: #0b0b0c; box-shadow: inset 0 0 0 1.5px #0b0b0c; }
+body[data-theme="mothership-labo"] .des-rapides button { background: #f3f3f5; border-color: transparent; color: #0b0b0c; font-family: "Audiowide", sans-serif; }
+body[data-theme="mothership-labo"] .des-rapides button:hover { background: #fff; border-color: #0b0b0c; }
+body[data-theme="mothership-labo"] .des-rapides .forme { background: #0b0b0c; }
+body[data-theme="mothership-labo"] .groupe { background: #f3f3f5; border-color: transparent; }
+body[data-theme="mothership-labo"] .groupe input, body[data-theme="mothership-labo"] .groupe select { background: #fff; }
+body[data-theme="mothership-labo"] .groupe .retirer { border-color: #c8c8cc; }
+body[data-theme="mothership-labo"] .prereglages button { background: #fff; border-color: #d0d0d4; font-weight: 600; }
+body[data-theme="mothership-labo"] .resultat-jet { border: 0; background: #f3f3f5; }
+body[data-theme="mothership-labo"] .de { font-family: "Audiowide", sans-serif; background: #0b0b0c; color: #fff; }
+body[data-theme="mothership-labo"] .de.maxi { background: var(--accent); }
+body[data-theme="mothership-labo"] .de.mini { background: #9a9a9f; }
+body[data-theme="mothership-labo"] .de.ecarte { background: #e4e4e7; color: #a5a5aa; }
+body[data-theme="mothership-labo"] .legende .l-maxi { background: var(--accent); }
+body[data-theme="mothership-labo"] .legende .l-mini { background: #9a9a9f; }
+body[data-theme="mothership-labo"] .legende .l-ecarte { background: #e4e4e7; }
+body[data-theme="mothership-labo"] .fil-table { border-left: 0; padding-left: 0; }
+body[data-theme="mothership-labo"] .grille-des > :last-child { background: #f6f6f8; border-radius: 24px; padding: 18px 16px; }
+body[data-theme="mothership-labo"] .entree { border-bottom: 1px solid #e4e4e7; }
+body[data-theme="mothership-labo"] .entree .case-total { background: #fff; border: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+body[data-theme="mothership-labo"] .entree .case-total.ok { box-shadow: inset 0 0 0 2px #0b0b0c; }
+body[data-theme="mothership-labo"] .entree .case-total.ko { background: var(--accent); color: #fff; box-shadow: none; }
+body[data-theme="mothership-labo"] .entree .case-total.ko .verdict { color: #fff; }
+body[data-theme="mothership-labo"] .zone-demande { border-color: #0b0b0c; background: #fff; }
+body[data-theme="mothership-labo"] .zone-demande h2 { color: #0b0b0c; }
+body[data-theme="mothership-labo"] .en-direct { color: var(--accent); }
+body[data-theme="mothership-labo"] .bouton-historique { background: #0b0b0c; color: #fff; border-color: #0b0b0c; font-family: "Nunito", sans-serif; font-weight: 800; box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
+body[data-theme="mothership-labo"] .bouton-historique .non-lus { background: var(--accent); }
+body[data-theme="mothership-labo"] .limite-fiches { background: #f3f3f5; border: 0; border-radius: 18px; }
+body[data-theme="mothership-labo"] .entrees-fil { scrollbar-color: #c8c8cc transparent; }
+body[data-theme="mothership-labo"] .entrees-fil::-webkit-scrollbar-thumb { background: #c8c8cc; }
+@media (max-width: 760px) {
+  body[data-theme="mothership-labo"] .entete { margin: 8px 8px 0; width: auto; top: 8px; height: 52px; padding: 0 8px 0 18px; }
+  body[data-theme="mothership-labo"] .bouton-menu { color: #fff; border-color: #3a3a3f; border-radius: 999px; }
+  body[data-theme="mothership-labo"].menu-ouvert .entete .menu { background: #0b0b0c; border: 0; border-radius: 22px; top: calc(100% + 8px); }
+  body[data-theme="mothership-labo"] .retour-campagnes { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  body[data-theme="mothership-labo"] .onglets-campagne { top: 68px; display: flex; border-radius: 999px; margin: 0 0 4px; padding: 5px; border: 0; box-shadow: 0 6px 16px rgba(0, 0, 0, .08); }
+  body[data-theme="mothership-labo"] .grille-des > :last-child { padding: 14px 12px; }
+}
+
+body[data-theme="mothership-station"] .nom-systeme { color: var(--accent); border-color: rgba(255, 43, 43, .5); text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; }
+body[data-theme="mothership-station"] .bascule-ambiance { color: #fff; border-color: #34343a; }
+body[data-theme="mothership-station"] .retour-campagnes { color: #fff; border-color: #34343a; background: #0d0d0f; }
+body[data-theme="mothership-station"] .retour-campagnes:hover { border-color: var(--accent); }
+body[data-theme="mothership-labo"] .nom-systeme { color: #fff; border-color: #3a3a3f; font-weight: 700; }
+body[data-theme="mothership-labo"] .bascule-ambiance { color: #fff; border-color: #3a3a3f; }
+body[data-theme="mothership-labo"] .retour-campagnes { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); color: #0b0b0c; }

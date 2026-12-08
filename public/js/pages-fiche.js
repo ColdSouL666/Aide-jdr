@@ -24,7 +24,7 @@ function ecrire(obj, chemin, valeur) {
 export async function pageFiche(id) {
   const moi = etat.profil;
   const fiche = verifier(await sb.from("characters")
-    .select("id, name, campaign_id, owner_id, system_id, is_public, status, data, updated_at, campaigns(name, show_reminders), proprietaire:profiles!characters_owner_id_fkey(username)")
+    .select("id, name, campaign_id, owner_id, system_id, is_public, status, data, updated_at, campaigns(name, show_reminders), game_systems(name, theme), proprietaire:profiles!characters_owner_id_fkey(username)")
     .eq("id", id).maybeSingle());
   if (!fiche) {
     render(`<section class="carte"><h1>Fiche introuvable</h1>
@@ -32,7 +32,7 @@ export async function pageFiche(id) {
     return;
   }
   const systeme = SYSTEMES[fiche.system_id];
-  choisirTheme("dossier");
+  choisirTheme(fiche.game_systems?.theme, fiche.game_systems?.name);
 
   const membres = verifier(await sb.from("campaign_members")
     .select("user_id, role, profiles(username)").eq("campaign_id", fiche.campaign_id));

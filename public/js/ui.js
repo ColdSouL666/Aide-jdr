@@ -11,8 +11,53 @@ export const app = () => document.getElementById("app");
 
 // Ambiance de la page à venir : appliquée seulement quand la page s'affiche,
 // pour ne pas montrer l'ancienne page avec un autre fond pendant le chargement.
+// nomSysteme : nom du système de jeu affiché à côté de « Aide JdR » (V11),
+// rien hors d'une campagne ou d'une page propre à un système.
 let themeSuivant = null;
-export function choisirTheme(theme) { themeSuivant = theme || "defaut"; }
+let systemeSuivant = null;
+export function choisirTheme(theme, nomSysteme = null) {
+  themeSuivant = theme || "defaut";
+  systemeSuivant = nomSysteme;
+}
+
+// Ambiances qui existent en version claire et sombre (V11). La version claire
+// est celle par défaut ; chacun peut passer à l'autre avec le bouton de
+// l'en-tête. Le choix est gardé sur l'appareil (navigateur).
+const VARIANTES = {
+  mothership: { clair: "mothership-labo", sombre: "mothership-station" },
+};
+let themeBase = "defaut";
+const cleAmbiance = (base) => `ambiance-${base}`;
+function lireAmbiance(base) {
+  try { return localStorage.getItem(cleAmbiance(base)) === "sombre" ? "sombre" : "clair"; } catch { return "clair"; }
+}
+function appliquerTheme(base) {
+  themeBase = base;
+  const v = VARIANTES[base];
+  const ambiance = v ? lireAmbiance(base) : null;
+  document.body.dataset.theme = v ? v[ambiance] : base;
+  const bouton = document.getElementById("bascule-ambiance");
+  if (!bouton) return;
+  bouton.hidden = !v;
+  if (v) {
+    const versSombre = ambiance === "clair";
+    bouton.textContent = versSombre ? "☾" : "☀";
+    bouton.title = versSombre ? "Passer au thème sombre" : "Passer au thème clair";
+    bouton.setAttribute("aria-label", bouton.title);
+  }
+}
+export function basculerAmbiance() {
+  if (!VARIANTES[themeBase]) return;
+  const nouvelle = lireAmbiance(themeBase) === "sombre" ? "clair" : "sombre";
+  try { localStorage.setItem(cleAmbiance(themeBase), nouvelle); } catch { /* navigation privée */ }
+  appliquerTheme(themeBase);
+}
+function afficherSysteme(nom) {
+  const el = document.getElementById("nom-systeme");
+  if (!el) return;
+  el.textContent = nom || "";
+  el.hidden = !nom;
+}
 
 // Barre de chargement en haut, si la page suivante tarde à s'afficher.
 let minuterieChargement = null;
@@ -26,7 +71,11 @@ export function finChargement() {
 }
 
 export function render(html) {
-  if (themeSuivant) { document.body.dataset.theme = themeSuivant; themeSuivant = null; }
+  if (themeSuivant) {
+    appliquerTheme(themeSuivant);
+    afficherSysteme(systemeSuivant);
+    themeSuivant = null; systemeSuivant = null;
+  }
   finChargement();
   app().innerHTML = html;
   window.scrollTo(0, 0);

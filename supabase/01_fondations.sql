@@ -18,7 +18,7 @@
 -- 1. TABLES
 -- ---------------------------------------------------------------------
 
--- Systèmes de jeu (L'Appel de Cthulhu V7 pour commencer).
+-- Systèmes de jeu (L'Appel de Cthulhu V7 pour commencer, Mothership ajouté en V11 : 10_mothership.sql).
 -- « theme » sert à choisir l'ambiance visuelle du site pour ce système.
 create table if not exists public.game_systems (
   id    text primary key,

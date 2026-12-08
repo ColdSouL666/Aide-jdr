@@ -8,7 +8,7 @@ import { verifier, chargerCampagne, ongletsCampagne } from "./campagne-commun.js
 import { SYSTEMES } from "./systemes/index.js";
 import { chargerInventaire, armesInventaire } from "./inventaire.js";
 import {
-  TYPES, TYPES_RAPIDES, MAX_GROUPES, PREREGLAGES, lire, expressionDe, libelleGarde, pourLaBase,
+  TYPES, TYPES_RAPIDES, MAX_GROUPES, desDuSysteme, lire, expressionDe, libelleGarde, pourLaBase,
   htmlResultat, htmlPetitsDes, htmlVerdict, signeSeuil,
 } from "./des.js";
 
@@ -31,7 +31,7 @@ export async function pageDes(campagneId, ficheDemandee) {
   const { c, membres, pseudo, estMembre, estMeneur, gere } = ctx;
   const moi = etat.profil;
   const systeme = SYSTEMES[c.system_id];
-  const estCthulhu = c.system_id === "cthulhu7";
+  const { jetParDefaut, prereglages } = desDuSysteme(c.system_id);
 
   // Personnages : les miens (pour « Depuis ma fiche ») ; tous pour le meneur (demandes).
   const persos = verifier(await sb.from("characters").select("id, name, owner_id, data")
@@ -46,7 +46,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     .eq("campaign_id", c.id).order("created_at", { ascending: false }).limit(NB_JETS));
 
   // Composition du jet en cours.
-  const compo = { groupes: lire(estCthulhu ? "1d100" : "1d20").groupes, modif: 0 };
+  const compo = { groupes: lire(jetParDefaut).groupes, modif: 0 };
   const filtres = { qui: "tous", jour: "dernier" };
   let nonLus = 0;
   let mesDemandes = [];   // joueur : lignes de demandes qui me concernent
@@ -93,7 +93,7 @@ export async function pageDes(campagneId, ficheDemandee) {
           <div class="expression"><input id="expression" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
           <p class="expression-etat" id="expression-etat"></p>
 
-          <div class="prereglages"><small>Préréglages :</small>${PREREGLAGES.map((p, i) =>
+          <div class="prereglages"><small>Préréglages :</small>${prereglages.map((p, i) =>
             `<button type="button" data-prereglage="${i}" title="${esc(p.s)}"><strong>${esc(p.t)}</strong> <small>· ${esc(p.s)}</small></button>`).join("")}</div>
         </div>
 
@@ -104,7 +104,7 @@ export async function pageDes(campagneId, ficheDemandee) {
               <select id="seuil-mode" aria-label="Type de seuil">
                 <option value="">Aucun</option>
                 <option value="ge">Total ≥ seuil</option>
-                <option value="le">Total ≤ seuil${estCthulhu ? " (Cthulhu)" : ""}</option>
+                <option value="le">Total ≤ seuil</option>
               </select>
               <input id="seuil" type="number" inputmode="numeric" placeholder="—" aria-label="Seuil">
             </span>
@@ -425,7 +425,7 @@ export async function pageDes(campagneId, ficheDemandee) {
         </fieldset>
         <div class="options-jet">
           <label>Raison<input name="raison" maxlength="120" required placeholder="ex. Écouter"></label>
-          <label>Jet<input name="jet" value="${estCthulhu ? "1d100" : "1d20"}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+          <label>Jet<input name="jet" value="${esc(jetParDefaut)}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
           <label>Réussite si
             <select name="mode">
               ${seuilsPossibles.length ? `<option value="fiche">≤ compétence sur la fiche</option>` : ""}
@@ -588,7 +588,7 @@ export async function pageDes(campagneId, ficheDemandee) {
       return dessinerGroupes();
     }
     if (b.dataset.prereglage) {
-      const p = PREREGLAGES[+b.dataset.prereglage];
+      const p = prereglages[+b.dataset.prereglage];
       return appliquerExpression(p.expr, { raison: p.raison, mode: p.mode || "", seuil: p.mode ? $("seuil").value : "" });
     }
     if (b.dataset.jetFiche || b.id === "lancer-autre") {
