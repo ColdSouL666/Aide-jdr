@@ -3,10 +3,11 @@
 import { sb } from "./supabase.js";
 import { etat } from "./state.js";
 import { render, choisirTheme, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
-import { CHAMPS_ARME } from "./inventaire.js";
+import { catalogueDuSysteme } from "./systemes/index.js";
 
-const PERIODES = ["Années 1920", "Victorien", "Moderne"];
-const CATEGORIES = ["Armes", "Équipement", "Documents", "Vie courante", "Médical", "Divers"];
+// Les étiquettes (catégories), périodes et champs d'arme dépendent du système
+// (CATALOGUE dans son module, V12). Les étiquettes restent libres : on peut en
+// taper une nouvelle (ex. « Armes lourdes ») ; celles du module sont proposées.
 
 function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -28,8 +29,16 @@ export async function pageCatalogue() {
 
   const valides = objets.filter((o) => o.status === "valide");
   const propositions = objets.filter((o) => o.status !== "valide");
-  const categories = [...new Set([...CATEGORIES, ...valides.map((o) => o.category)])];
-  const periodes = [...new Set([...PERIODES, ...valides.map((o) => o.period).filter(Boolean)])];
+  // Recalculés à chaque affichage, pour le système choisi dans les filtres.
+  let categories = [], periodes = [], cat = catalogueDuSysteme(filtres.systeme);
+  function majEtiquettes() {
+    cat = catalogueDuSysteme(filtres.systeme);
+    const duSysteme = valides.filter((o) => o.system_id === filtres.systeme);
+    categories = [...new Set([...cat.etiquettes, ...duSysteme.map((o) => o.category)])];
+    periodes = [...new Set([...cat.periodes, ...duSysteme.map((o) => o.period).filter(Boolean)])];
+    if (filtres.categorie && !categories.includes(filtres.categorie)) filtres.categorie = "";
+    if (filtres.periode && !periodes.includes(filtres.periode)) filtres.periode = "";
+  }
   let enEdition = null; // objet en cours de modification (admin)
   let messageSucces = null; // affiché après le prochain affichage
 
@@ -41,7 +50,7 @@ export async function pageCatalogue() {
       && (!t || `${o.name} ${o.description || ""}`.toLowerCase().includes(t));
   };
 
-  const stats = (o) => CHAMPS_ARME.filter(([k]) => o.stats?.[k])
+  const stats = (o) => catalogueDuSysteme(o.system_id).champsArme.filter(([k]) => o.stats?.[k])
     .map(([k, t]) => `<span><em>${t}</em> ${esc(o.stats[k])}</span>`).join("");
 
   const carteObjet = (o) => `
@@ -64,17 +73,17 @@ export async function pageCatalogue() {
     <form id="f-catalogue" class="formulaire">
       <div class="grille-champs">
         <label>Nom <input name="nom" maxlength="100" required value="${esc(o?.name || "")}"></label>
-        <label>Catégorie <input name="categorie" list="liste-categories" required value="${esc(o?.category || "Équipement")}"></label>
+        <label>Catégorie <input name="categorie" list="liste-categories" required value="${esc(o?.category || cat.etiquetteParDefaut)}"></label>
         <label>Période <small>(facultatif)</small> <input name="periode" list="liste-periodes" value="${esc(o?.period || "")}" placeholder="Toutes époques"></label>
-        <label>Prix indicatif <input name="prix" value="${esc(o?.price || "")}" placeholder="ex. ~5 $"></label>
+        <label>Prix indicatif <input name="prix" value="${esc(o?.price || "")}" placeholder="${esc(cat.exemplePrix)}"></label>
       </div>
       <datalist id="liste-categories">${categories.map((c) => `<option value="${esc(c)}">`).join("")}</datalist>
       <datalist id="liste-periodes">${periodes.map((p) => `<option value="${esc(p)}">`).join("")}</datalist>
       <label>Description <textarea name="description" rows="2">${esc(o?.description || "")}</textarea></label>
-      <details ${Object.keys(s).length ? "open" : ""}><summary>Caractéristiques d'arme (si c'est une arme)</summary>
-        <div class="grille-champs">${CHAMPS_ARME.map(([k, t]) =>
+      ${cat.champsArme.length ? `<details ${Object.keys(s).length ? "open" : ""}><summary>Caractéristiques d'arme (si c'est une arme)</summary>
+        <div class="grille-champs">${cat.champsArme.map(([k, t]) =>
           `<label>${t}<input name="arme_${k}" value="${esc(s[k] || "")}"></label>`).join("")}</div>
-      </details>
+      </details>` : ""}
       <div class="en-ligne">
         <button type="submit" class="principal">${o ? "Enregistrer" : moi.is_admin ? "Ajouter au catalogue" : "Proposer cet objet"}</button>
         ${o ? `<button type="button" class="secondaire" id="annuler-edition">Annuler</button>` : ""}
@@ -83,6 +92,7 @@ export async function pageCatalogue() {
   }
 
   function afficher() {
+    majEtiquettes();
     const liste = valides.filter(correspond);
     const parCategorie = categories.map((c) => [c, liste.filter((o) => o.category === c)]).filter(([, l]) => l.length);
     const aValider = propositions.filter((o) => o.status === "propose");
@@ -114,10 +124,10 @@ export async function pageCatalogue() {
           <option value="">Toutes les catégories</option>
           ${categories.map((c) => `<option ${c === filtres.categorie ? "selected" : ""}>${esc(c)}</option>`).join("")}
         </select>
-        <select id="filtre-periode" aria-label="Période">
+        ${periodes.length ? `<select id="filtre-periode" aria-label="Période">
           <option value="">Toutes les périodes</option>
           ${periodes.map((p) => `<option ${p === filtres.periode ? "selected" : ""}>${esc(p)}</option>`).join("")}
-        </select>
+        </select>` : ""}
       </div>
 
       <p class="discret">${liste.length} objet${liste.length > 1 ? "s" : ""}</p>
@@ -192,11 +202,12 @@ export async function pageCatalogue() {
       e.preventDefault();
       const f = e.target;
       const statsArme = {};
-      CHAMPS_ARME.forEach(([k]) => { const v = f["arme_" + k].value.trim(); if (v) statsArme[k] = v; });
+      cat.champsArme.forEach(([k]) => { const v = f["arme_" + k].value.trim(); if (v) statsArme[k] = v; });
       const ligne = {
         name: f.nom.value.trim(), category: f.categorie.value.trim() || "Divers",
         period: f.periode.value.trim() || null, price: f.prix.value.trim() || null,
-        description: f.description.value.trim() || null, stats: statsArme,
+        description: f.description.value.trim() || null,
+        stats: cat.champsArme.length ? statsArme : enEdition?.stats || {},
       };
       if (enEdition) return agir(sb.from("item_catalog").update(ligne).eq("id", enEdition.id));
       agir(sb.from("item_catalog").insert({ ...ligne, system_id: filtres.systeme }),

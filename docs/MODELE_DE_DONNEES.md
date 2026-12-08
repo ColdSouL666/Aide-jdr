@@ -117,7 +117,7 @@ Script : `supabase/08_profils_pnj.sql`.
   (mêmes règles que `campaign_card_secrets`, les joueurs ne le lisent jamais).
   - `source` : le profil tel qu'écrit par le meneur, au format du bloc `Profil :` de l'import
     (caractéristiques, Imp / Carrure / MVT, attaques, esquive, protection, compétences, perte de SAN,
-    sortilèges, pouvoirs ; `Exemplaires :` pour un profil de groupe). Le site le lit (`public/js/profil-pnj.js`).
+    sortilèges, pouvoirs ; `Exemplaires :` pour un profil de groupe). Le site le lit (`public/js/systemes/cthulhu7-profil-pnj.js` depuis la V12).
   - `tracking` : suivi en jeu, un élément par exemplaire (`nom`, `pv`, `max`, `pm`, `maxPm`, `grave`).
 - Les jets lancés depuis un profil passent par `roll_dice` (V7), cachés par défaut, avec une raison
   du type « Jacob Dover : Revolver calibre 45 ».
@@ -155,3 +155,25 @@ Script : `supabase/10_mothership.sql`.
   des règles et du catalogue (`choisirTheme(theme, nom)`).
 - Lanceur de dés : jet proposé à l'ouverture et préréglages propres à chaque système
   (`desDuSysteme()` dans `public/js/des.js`).
+
+
+## V12 (en place) – Préparation multi-système
+
+Pas de script SQL. La fonction serveur `generer-fiche` est à redéployer.
+
+- Tout ce qui était propre à L'Appel de Cthulhu hors de son module y est rangé :
+  profils de PNJ (`systemes/cthulhu7-profil-pnj.js`, exposé en `profilPnj`), jets de
+  pourcentage et paliers Normal / Difficile / Extrême, préréglage « Jet Cthulhu » (`DES`),
+  étiquettes, périodes et champs d'arme du catalogue (`CATALOGUE`), consignes de l'IA
+  (`CONSIGNES_IA`, `CONSIGNES_IA_PNJ`), suivi des rappels (`CLES_RAPPELS`, `suiviRappels`),
+  vocabulaire (`MOTS` : « investigateurs »).
+- Le site n'affiche une fonction que si le module du système la fournit. La liste complète
+  est en tête de `public/js/systemes/index.js`.
+- `systemes/mothership.js` ne règle que le lanceur de dés. Fiche, profils de PNJ, catalogue
+  et IA restent masqués pour Mothership tant que son module ne les définit pas.
+- Catalogue : les étiquettes (colonne `category`) restent libres et sont comptées par système.
+  Un système dit lesquelles sont des armes (`etiquettesArmes`) et quels champs une arme a
+  (`champsArme`) : Mothership pourra avoir « Armes lourdes » avec ses propres champs.
+- `generer-fiche` reçoit les consignes dans la demande (`consignes`, 8 000 caractères au plus)
+  et ne connaît plus aucun système.
+

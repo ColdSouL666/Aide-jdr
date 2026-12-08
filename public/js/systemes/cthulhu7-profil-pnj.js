@@ -1,4 +1,5 @@
-// Profil de jeu d'un PNJ (V8) : statistiques simplifiées des personnages et
+// Profil de jeu d'un PNJ pour L'Appel de Cthulhu V7 (V8, rangé dans le module
+// du système en V12) : statistiques simplifiées des personnages et
 // monstres, écrites comme dans les livres. Le même texte sert à l'import
 // (bloc « Profil : ») et à la modification sur la fiche.
 //
@@ -18,9 +19,8 @@
 //   Sortilèges : Appeler le Noir
 //   Pouvoirs :
 //   Texte libre, sur plusieurs lignes.
-import { esc } from "./ui.js";
+import { esc } from "../ui.js";
 
-export const LIMITE_PROFIL = 20000;
 export const MAX_EXEMPLAIRES = 30;
 export const NOMS_CARACS = ["FOR", "CON", "TAI", "DEX", "INT", "APP", "POU", "ÉDU", "SAN"];
 
@@ -39,6 +39,31 @@ Combat
 - Corps à corps 25 % (12/5), dégâts 1D3
 Esquive 25 % (12/5)
 Compétences : Discrétion 20 %, Écouter 20 %`;
+
+// Textes de la page PNJ (V12 : sortis de pages-pnj.js).
+export const DESCRIPTION = "Caractéristiques, combat, compétences, PV suivis en direct.";
+export const AIDE_JETS = "Clique sur une valeur pour lancer 1D100 (½ et ⅕ en petit), ou sur des dégâts pour les lancer. Les jets vont dans le fil de la table (onglet Dés).";
+export const SUIVI_ENREGISTRE = "PV et PM enregistrés ✓";
+export const SUIVI_NON_ENREGISTRE = "PV non enregistrés : ";
+export const AIDE_FORMAT = `Exemplaires : 4                     ← facultatif : profil de groupe
+  (ou des noms : Tête noire au couteau, Tête noire à la batte, …)
+FOR 55   CON 50   TAI 55   DEX 50   INT 50     ← « – » pour une case vide
+APP 45   POU 45   ÉDU 60   SAN 40   PV 10      ← (texte) après une valeur = remarque
+Imp : 0   Carrure : 0   MVT : 6/12 (en volant)   PM : 9
+Attaques par round : 1
+Combat
+- Couteau 40 % (20/8), dégâts 1D4+2          ← une ligne par attaque
+- Titiller 40 % (20/8), effet 1D6+1 (rounds)  ← « effet » au lieu de « dégâts »
+Esquive 25 % (12/5)
+Protection : 2 points (peau)                  ← le nombre est déduit des blessures
+Compétences : Discrétion 30 %, Écouter 30 %
+Perte de SAN : 0/1D6 à la vue de la créature
+Sortilèges : Appeler le Noir
+Pouvoirs :
+Texte libre, sur plusieurs lignes si besoin.`;
+
+// Jet d'une valeur du profil (caractéristique, compétence, attaque) : 1D100 ≤ valeur.
+export const jetValeur = (v) => ({ expr: "1d100", mode: "le", seuil: v, sous: `1D100, réussite si ≤ ${v}` });
 
 // Lit le texte d'un profil. Renvoie toujours un objet ; les lignes non comprises
 // sont gardées dans les pouvoirs et signalées dans « avert ».
@@ -159,6 +184,23 @@ export function suiviValide(tracking, pr) {
     base.push({ nom: String(t[i].nom || `Exemplaire ${i + 1}`).slice(0, 60), pv: Math.max(0, Math.min(pv, +t[i].pv || 0)), max: pv, grave: !!t[i].grave });
   }
   return base;
+}
+
+// Boutons − / + d'une jauge (cle : "pv" ou "pm").
+export function ajusterSuivi(e, cle, pas) {
+  const max = cle === "pv" ? e.max : e.maxPm;
+  e[cle] = Math.max(0, Math.min(max, (+e[cle] || 0) + pas));
+  if (cle === "pv" && e.pv >= e.max) e.grave = false;
+}
+
+// Exemplaire ajouté en jeu à un profil de groupe.
+export function nouvelExemplaire(pr, suivi) {
+  const pv = pr.caracs.PV || 0;
+  return { nom: `Exemplaire ${suivi.length + 1}`, pv, max: pv, grave: false };
+}
+
+export function soigner(suivi) {
+  suivi.forEach((s) => { s.pv = s.max; s.grave = false; if (s.maxPm != null) s.pm = s.maxPm; });
 }
 
 export function blesser(e, degats, protection = 0) {

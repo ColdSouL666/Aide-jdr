@@ -2,7 +2,7 @@
 import { sb } from "./supabase.js";
 import { etat, naviguer } from "./state.js";
 import { render, choisirTheme, esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
-import { SYSTEMES } from "./systemes/index.js";
+import { SYSTEMES, motsDuSysteme, catalogueDuSysteme } from "./systemes/index.js";
 import * as inv from "./inventaire.js";
 import { ouvrirMemo, fermerMemo, afficherRappels } from "./memos.js";
 import { ongletsCampagne, chargerFichesOnglet } from "./campagne-commun.js";
@@ -52,7 +52,7 @@ export async function pageFiche(id) {
   // État local de la fiche, modifié pendant la saisie puis enregistré d'un coup.
   const local = {
     name: fiche.name, is_public: fiche.is_public, status: fiche.status, owner_id: fiche.owner_id,
-    data: systeme ? systeme.completer(fiche.data) : fiche.data,
+    data: systeme?.completer ? systeme.completer(fiche.data) : fiche.data,
   };
   let versionChargee = fiche.updated_at;
   let modifie = false;
@@ -66,7 +66,7 @@ export async function pageFiche(id) {
   const rappelsActifs = fiche.campaigns?.show_reminders !== false && !!systeme?.rappels;
   let rappels = [];
   const etatConnu = { ...(local.data.etat || {}) };
-  const suivi = { sanDebut: local.data.etat?.san, perteSan: 0 };
+  const suivi = systeme?.suiviRappels?.(local.data) || {};
   function montrerRappels() {
     afficherRappels(document.getElementById("rappels"), rappels, {
       systemId: fiche.system_id, lienRegles, fermer: (cle) => { rappels = rappels.filter((r) => r.cle !== cle); },
@@ -75,9 +75,7 @@ export async function pageFiche(id) {
   function noterChangementEtat(cle, valeur) {
     const avant = etatConnu[cle];
     etatConnu[cle] = valeur;
-    if (!rappelsActifs || !["pv", "san", "chance"].includes(cle)) return;
-    const a = Number(avant), b = Number(valeur);
-    if (cle === "san" && avant != null && avant !== "" && valeur != null && valeur !== "" && b < a) suivi.perteSan += a - b;
+    if (!rappelsActifs || !(systeme.CLES_RAPPELS || []).includes(cle)) return;
     const nouveaux = systeme.rappels(cle, avant, valeur, local.data, suivi);
     if (!nouveaux.length) return;
     rappels = [...rappels.filter((r) => !nouveaux.some((x) => x.cle === r.cle)), ...nouveaux];
@@ -99,9 +97,9 @@ export async function pageFiche(id) {
       ${peutModifier
         ? `<input class="nom-personnage" data-champ="name" value="${esc(local.name)}" maxlength="100" aria-label="Nom du personnage">`
         : `<h1 class="nom-personnage">${esc(local.name)}</h1>`}
-      <p class="sous-titre">Investigateur ${local.owner_id ? `de <strong>${esc(nomProprio(local.owner_id) || "?")}</strong>` : "<em>non attribué</em>"}
+      <p class="sous-titre">${esc(motsDuSysteme(fiche.system_id).personnage)} ${local.owner_id ? `de <strong>${esc(nomProprio(local.owner_id) || "?")}</strong>` : "<em>non attribué</em>"}
         ${!peutModifier ? `<span class="badge gris">Lecture seule</span>` : ""}</p>
-      ${peutLancer && systeme?.jetDepuisFiche ? `<p class="astuce-jet">🎲 Clique sur le nom d'une compétence, sur SAN, sur Chance ou sur 🎲 devant une arme pour lancer le jet sans quitter la fiche. Clique sur une caractéristique (FOR, DEX…) pour sa description.</p>` : ""}
+      ${peutLancer && systeme?.jetDepuisFiche && systeme.ASTUCE_JETS ? `<p class="astuce-jet">${esc(systeme.ASTUCE_JETS)}</p>` : ""}
 
       ${peutModifier ? `
       <div class="reglages-fiche">
@@ -130,7 +128,7 @@ export async function pageFiche(id) {
   // Panneau d'ajout (catalogue + objet libre), par-dessus la fiche.
   const ouvrirCatalogue = ({ texte = "", categorie = "" }) => inv.ouvrirPanneau({
     catalogue, getItems: () => objets, characterId: id, estMeneur: peutGerer,
-    recharger: rechargerInventaire, texte, categorie,
+    recharger: rechargerInventaire, texte, categorie, ...catalogueDuSysteme(fiche.system_id),
   });
 
   function afficherTout() {
@@ -140,7 +138,7 @@ export async function pageFiche(id) {
     <article class="dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
       <div id="rappels" class="rappels" aria-live="polite"></div>
-      <div id="corps-fiche">${systeme
+      <div id="corps-fiche">${systeme?.afficher
         ? systeme.afficher(local.data, peutModifier, {
             armesInventaire: inv.armesInventaire(objets),
             jets: peutLancer,
@@ -208,7 +206,7 @@ export async function pageFiche(id) {
       if (el.type === "number") v = v === "" ? null : Math.max(0, Math.floor(+v));
       ecrire(local.data, el.dataset.path, v);
       marquerModifie();
-      systeme?.rafraichirCalculs(racine, local.data);
+      systeme?.rafraichirCalculs?.(racine, local.data);
     }));
     // Rappels : seulement quand la saisie est terminée (sortie du champ, Entrée).
     racine.querySelectorAll('[data-path^="etat."]').forEach((el) => el.addEventListener("change", () => {
@@ -221,10 +219,10 @@ export async function pageFiche(id) {
       if (memo) ouvrirMemo({ systemId: fiche.system_id, memo, lienRegles });
     }));
 
-    systeme?.brancherActions(racine, local.data, () => { marquerModifie(); afficherTout(); });
+    systeme?.brancherActions?.(racine, local.data, () => { marquerModifie(); afficherTout(); });
 
     inv.brancherInventaire(racine, { items: objets, recharger: rechargerInventaire, ouvrir: ouvrirCatalogue });
-    racine.querySelector("#ajout-arme")?.addEventListener("click", () => ouvrirCatalogue({ categorie: "Armes" }));
+    racine.querySelector("#ajout-arme")?.addEventListener("click", () => ouvrirCatalogue({ categorie: catalogueDuSysteme(fiche.system_id).etiquettesArmes[0] || "" }));
 
     document.getElementById("archiver")?.addEventListener("click", () => {
       local.status = local.status === "archive" ? "actif" : "archive";
@@ -264,7 +262,7 @@ export async function pageFiche(id) {
     if (!ligne || enregistrementEnCours || ligne.updated_at === versionChargee) return;
     const distant = {
       name: ligne.name, is_public: ligne.is_public, status: ligne.status, owner_id: ligne.owner_id,
-      data: systeme ? systeme.completer(ligne.data) : ligne.data,
+      data: systeme?.completer ? systeme.completer(ligne.data) : ligne.data,
     };
     const sansEtat = (x) => ({ ...x, data: { ...x.data, etat: undefined } });
     const zone = document.getElementById("msg");
@@ -284,7 +282,7 @@ export async function pageFiche(id) {
       }
       base = distant;
       versionChargee = ligne.updated_at;
-      systeme?.rafraichirCalculs(racine, local.data);
+      systeme?.rafraichirCalculs?.(racine, local.data);
       return;
     }
     if (!modifie) {

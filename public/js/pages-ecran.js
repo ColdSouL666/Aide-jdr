@@ -24,7 +24,7 @@ export async function pageEcran(campagneId) {
   const champs = "id, name, owner_id, status, data, updated_at";
   let fiches = verifier(await sb.from("characters").select(champs)
     .eq("campaign_id", c.id).eq("status", "actif").order("name"));
-  const suivis = new Map(fiches.map((f) => [f.id, { sanDebut: f.data?.etat?.san, perteSan: 0 }]));
+  const suivis = new Map(fiches.map((f) => [f.id, systeme.suiviRappels?.(f.data) || {}]));
   const rappelsParFiche = new Map();
   let rappelsActifs = c.show_reminders !== false;
 
@@ -99,12 +99,11 @@ export async function pageEcran(campagneId) {
     const avant = { ...(f.data?.etat || {}) };
     const data = { ...(f.data || {}), etat: { ...avant, ...nouvelEtat } };
     const d = systeme.completer(data);
-    const suivi = suivis.get(f.id) || { sanDebut: avant.san, perteSan: 0 };
+    const suivi = suivis.get(f.id) || systeme.suiviRappels?.(f.data) || {};
     let liste = rappelsParFiche.get(f.id) || [];
-    for (const cle of ["pv", "san", "chance"]) {
+    for (const cle of systeme.CLES_RAPPELS || []) {
       const a = avant[cle], b = data.etat[cle];
       if (a === b) continue;
-      if (cle === "san" && Number(b) < Number(a)) suivi.perteSan += Number(a) - Number(b);
       const nouveaux = systeme.rappels?.(cle, a, b, d, suivi) || [];
       liste = [...liste.filter((x) => !nouveaux.some((y) => y.cle === x.cle)), ...nouveaux];
     }

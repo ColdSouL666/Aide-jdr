@@ -24,44 +24,10 @@ const CORS = {
 const reponse = (corps: unknown, status = 200) =>
   new Response(JSON.stringify(corps), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const CONSIGNES = `Tu crées des personnages (investigateurs) pour le jeu de rôle L'Appel de Cthulhu, 7e édition, années 1920 sauf indication contraire.
-Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme :
-{
-  "nom": "Prénom Nom",
-  "identite": { "occupation": "", "age": 35, "sexe": "", "residence": "", "naissance": "" },
-  "carac": { "FOR": 50, "CON": 50, "TAI": 50, "DEX": 50, "APP": 50, "INT": 50, "POU": 50, "EDU": 50, "Chance": 50 },
-  "competences": [ { "id": "bibliotheque", "valeur": 60, "spec": "" } ],
-  "objets": [ { "numero": 1, "quantite": 1 } ],
-  "argent": { "niveau_de_vie": "Modeste", "especes": "", "capital": "" },
-  "histoire": { "description": "", "ideologie": "", "personnes": "", "lieux": "", "biens": "", "traits": "" }
-}
-Règles de création à respecter :
-- FOR, CON, DEX, APP, POU et Chance entre 15 et 90 ; TAI, INT et EDU entre 40 et 90 ; plutôt des multiples de 5.
-- Compétences : utilise uniquement les identifiants de la liste fournie. Ne donne que les compétences améliorées (au-dessus de la base), entre 8 et 14 compétences, aucune au-delà de 80.
-- Points à répartir : environ EDU × 4 pour les compétences de l'occupation, plus INT × 2 pour les autres.
-- "Mythe de Cthulhu" reste à 0. "Crédit" cohérent avec l'occupation.
-- "spec" seulement pour les compétences qui demandent une spécialité (ex. Science : Chimie).
-- Objets : uniquement des numéros de la liste du catalogue fournie, 3 à 8 objets utiles et cohérents.
-- niveau_de_vie parmi : Sans le sou, Pauvre, Modeste, Aisé, Riche, Très riche.
-- Textes en français, courts (2 à 4 phrases pour la description, une phrase pour les autres).`;
-
-// Mode « pnj » (V6) : PNJ et lieux d'un scénario, relus avant import.
-const CONSIGNES_PNJ = `Tu aides le meneur d'une partie de L'Appel de Cthulhu (7e édition, années 1920 sauf indication contraire) à préparer un scénario.
-Propose des PNJ (personnages non joueurs) et des lieux à partir de sa demande.
-Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme :
-{
-  "cartes": [
-    { "type": "lieu", "nom": "", "sous_titre": "ville ou adresse", "statut": "À explorer", "description": "", "secret": "" },
-    { "type": "pnj", "nom": "", "sous_titre": "rôle ou profession", "statut": "Vivant", "lieu": "nom d'un lieu", "description": "", "secret": "" }
-  ]
-}
-Règles :
-- 3 à 12 fiches au total, sauf si la demande précise un nombre (15 au plus).
-- "description" : ce que les investigateurs peuvent apprendre ou voir, 1 à 3 phrases, sans rien dévoiler du mystère.
-- "secret" : ce que seul le meneur doit savoir (motivations, liens avec le mythe, indices), 1 à 3 phrases.
-- "lieu" d'un PNJ : le nom exact d'un lieu de ta liste ou d'un lieu déjà présent dans la campagne, sinon laisse vide.
-- Ne recrée pas une fiche déjà présente dans la campagne.
-- Noms et textes en français, cohérents avec l'époque.`;
+// Consignes de l'IA : depuis la V12, elles viennent du module du système de
+// jeu côté site (CONSIGNES_IA, CONSIGNES_IA_PNJ dans public/js/systemes/<id>.js)
+// et arrivent dans la demande. Cette fonction ne connaît plus aucun système.
+const LIMITE_CONSIGNES = 8000;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -87,11 +53,13 @@ Deno.serve(async (req) => {
   }
 
   // 3. Demande.
-  let corps: { description?: string; campaign_id?: string; contexte?: string; mode?: string };
+  let corps: { description?: string; campaign_id?: string; contexte?: string; mode?: string; consignes?: string };
   try { corps = await req.json(); } catch { return reponse({ erreur: "Demande illisible." }, 400); }
   const description = String(corps.description || "").trim().slice(0, 1000);
   const contexte = String(corps.contexte || "").slice(0, 20000);
   const modePnj = corps.mode === "pnj";
+  const consignes = String(corps.consignes || "").trim().slice(0, LIMITE_CONSIGNES);
+  if (!consignes) return reponse({ erreur: "Ce système de jeu n'a pas encore de consignes pour l'IA. Recharge la page si le site vient d'être mis à jour." }, 400);
   if (description.length < 5) return reponse({ erreur: modePnj ? "Décris le scénario en une phrase au moins." : "Décris le personnage en une phrase au moins." }, 400);
 
   const f = FOURNISSEURS.find((x) => Deno.env.get(x.secret));
@@ -111,7 +79,7 @@ Deno.serve(async (req) => {
         max_tokens: 3500,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: (modePnj ? CONSIGNES_PNJ : CONSIGNES) + "\n\n" + contexte },
+          { role: "system", content: consignes + "\n\n" + contexte },
           { role: "user", content: (modePnj ? "Demande du meneur : " : "Personnage demandé : ") + description },
         ],
       }),

@@ -1,8 +1,47 @@
 // Système de jeu : L'Appel de Cthulhu V7.
 // Ce module décrit la forme d'une fiche (données par défaut), calcule les
-// valeurs dérivées et affiche la fiche. Un autre système aura son propre module
-// avec les mêmes fonctions : nouvelleFiche(), afficher(), calculer().
+// valeurs dérivées et affiche la fiche. Depuis la V12, il porte aussi tout ce
+// qui était propre à Cthulhu ailleurs dans le site : profils de PNJ, jets de
+// pourcentage, étiquettes du catalogue, consignes de l'IA, vocabulaire.
+// Voir systemes/index.js pour la liste de ce qu'un module peut fournir.
 import { esc } from "../ui.js";
+import { niveauReussite } from "./cthulhu7-profil-pnj.js";
+
+// Profils de jeu des PNJ (V8) : lecture du texte, affichage, PV / PM suivis.
+export * as profilPnj from "./cthulhu7-profil-pnj.js";
+export { niveauReussite };
+
+// Vocabulaire : les personnages joueurs sont des investigateurs.
+export const MOTS = { personnage: "Investigateur", personnages: "investigateurs" };
+
+// Lanceur de dés (V11) : 1d100 proposé, et le préréglage « Jet Cthulhu ».
+export const DES = { jetParDefaut: "1d100", prereglages: [
+  { t: "Jet Cthulhu", s: "1d100 ≤ compétence", expr: "1d100", raison: "Compétence", mode: "le" }] };
+
+// Catalogue d'objets : étiquettes proposées, périodes et champs d'une arme.
+export const CATALOGUE = {
+  etiquettes: ["Armes", "Équipement", "Documents", "Vie courante", "Médical", "Divers"],
+  etiquetteParDefaut: "Équipement",
+  periodes: ["Années 1920", "Victorien", "Moderne"],
+  etiquettesArmes: ["Armes"],
+  champsArme: [
+    ["competence", "Compétence"], ["degats", "Dégâts"], ["portee", "Portée"],
+    ["attaques", "Att./round"], ["munitions", "Munitions"], ["panne", "Panne"],
+  ],
+  exemplePrix: "ex. ~5 $",
+};
+
+// Jets depuis la fiche (V9) : astuce sous l'en-tête, et paliers proposés dans
+// l'info-bulle d'une caractéristique (Normal, Difficile = ½, Extrême = ⅕).
+export const ASTUCE_JETS = "🎲 Clique sur le nom d'une compétence, sur SAN, sur Chance ou sur 🎲 devant une arme pour lancer le jet sans quitter la fiche. Clique sur une caractéristique (FOR, DEX…) pour sa description.";
+export const AIDE_PALIERS = "Les deux petits nombres : seuil <em>Difficile</em> (moitié) et <em>Extrême</em> (cinquième).";
+export function paliersJet(v) {
+  return [
+    { libelle: "🎲 Normal", suffixe: "", seuil: v },
+    { libelle: "Difficile", suffixe: " (difficile)", seuil: Math.floor(v / 2) },
+    { libelle: "Extrême", suffixe: " (extrême)", seuil: Math.floor(v / 5) },
+  ];
+}
 
 export const CARACS = [
   ["FOR", "Force"], ["CON", "Constitution"], ["TAI", "Taille"], ["DEX", "Dextérité"],
@@ -176,11 +215,18 @@ export const MEMOS = {
 };
 const aide = (cle) => `<button type="button" class="memo-btn" data-memo="${cle}" title="Rappel de règle" aria-label="Rappel de règle : ${esc(MEMOS[cle].titre)}">?</button>`;
 
+// Valeurs d'état qui déclenchent des rappels, et suivi tenu depuis l'ouverture
+// de la page (V12 : sortis de pages-fiche.js et pages-ecran.js).
+export const CLES_RAPPELS = ["pv", "san", "chance"];
+export const suiviRappels = (data) => ({ sanDebut: data?.etat?.san, perteSan: 0 });
+
 // Rappels automatiques quand une valeur d'état change.
-// avant / apres : valeurs de d.etat ; suivi : { sanDebut, perteSan } (depuis l'ouverture).
+// avant / apres : valeurs de d.etat ; suivi : { sanDebut, perteSan } (depuis l'ouverture),
+// mis à jour ici.
 export function rappels(cle, avant, apres, d, suivi = {}) {
   const a = n(avant), b = n(apres);
   if (a === null || b === null || a === b) return [];
+  if (cle === "san" && b < a) suivi.perteSan = (suivi.perteSan || 0) + a - b;
   const calc = calculer(d);
   const sortie = [];
   if (cle === "pv" && b < a) {
@@ -590,6 +636,86 @@ const PLAGES = {
 };
 const CLES_HISTOIRE = ["description", "ideologie", "personnes", "lieux", "biens", "traits"];
 const texteCourt = (v, max) => String(v ?? "").replace(/\s+\n/g, "\n").trim().slice(0, max);
+
+// --- Création par l'IA (V5, V6) -------------------------------------------
+// Consignes envoyées à la fonction serveur « generer-fiche » (V12 : sorties de
+// supabase/functions/generer-fiche pour que chaque système ait les siennes).
+export const EXEMPLE_IA = "ex. Professeur d'archéologie de 55 ans à Arkham, sceptique, ancien militaire, un peu alcoolique";
+export const EXEMPLE_IA_PNJ = "ex. Petit port de pêche du Massachusetts en 1925 : un culte local, le maire complice, une vieille église et le phare abandonné.";
+
+export const CONSIGNES_IA = `Tu crées des personnages (investigateurs) pour le jeu de rôle L'Appel de Cthulhu, 7e édition, années 1920 sauf indication contraire.
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme :
+{
+  "nom": "Prénom Nom",
+  "identite": { "occupation": "", "age": 35, "sexe": "", "residence": "", "naissance": "" },
+  "carac": { "FOR": 50, "CON": 50, "TAI": 50, "DEX": 50, "APP": 50, "INT": 50, "POU": 50, "EDU": 50, "Chance": 50 },
+  "competences": [ { "id": "bibliotheque", "valeur": 60, "spec": "" } ],
+  "objets": [ { "numero": 1, "quantite": 1 } ],
+  "argent": { "niveau_de_vie": "Modeste", "especes": "", "capital": "" },
+  "histoire": { "description": "", "ideologie": "", "personnes": "", "lieux": "", "biens": "", "traits": "" }
+}
+Règles de création à respecter :
+- FOR, CON, DEX, APP, POU et Chance entre 15 et 90 ; TAI, INT et EDU entre 40 et 90 ; plutôt des multiples de 5.
+- Compétences : utilise uniquement les identifiants de la liste fournie. Ne donne que les compétences améliorées (au-dessus de la base), entre 8 et 14 compétences, aucune au-delà de 80.
+- Points à répartir : environ EDU × 4 pour les compétences de l'occupation, plus INT × 2 pour les autres.
+- "Mythe de Cthulhu" reste à 0. "Crédit" cohérent avec l'occupation.
+- "spec" seulement pour les compétences qui demandent une spécialité (ex. Science : Chimie).
+- Objets : uniquement des numéros de la liste du catalogue fournie, 3 à 8 objets utiles et cohérents.
+- niveau_de_vie parmi : Sans le sou, Pauvre, Modeste, Aisé, Riche, Très riche.
+- Textes en français, courts (2 à 4 phrases pour la description, une phrase pour les autres).`;
+
+// Mode « pnj » (V6) : PNJ et lieux d'un scénario, relus avant import.
+export const CONSIGNES_IA_PNJ = `Tu aides le meneur d'une partie de L'Appel de Cthulhu (7e édition, années 1920 sauf indication contraire) à préparer un scénario.
+Propose des PNJ (personnages non joueurs) et des lieux à partir de sa demande.
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour, de cette forme :
+{
+  "cartes": [
+    { "type": "lieu", "nom": "", "sous_titre": "ville ou adresse", "statut": "À explorer", "description": "", "secret": "" },
+    { "type": "pnj", "nom": "", "sous_titre": "rôle ou profession", "statut": "Vivant", "lieu": "nom d'un lieu", "description": "", "secret": "" }
+  ]
+}
+Règles :
+- 3 à 12 fiches au total, sauf si la demande précise un nombre (15 au plus).
+- "description" : ce que les investigateurs peuvent apprendre ou voir, 1 à 3 phrases, sans rien dévoiler du mystère.
+- "secret" : ce que seul le meneur doit savoir (motivations, liens avec le mythe, indices), 1 à 3 phrases.
+- "lieu" d'un PNJ : le nom exact d'un lieu de ta liste ou d'un lieu déjà présent dans la campagne, sinon laisse vide.
+- Ne recrée pas une fiche déjà présente dans la campagne.
+- Noms et textes en français, cohérents avec l'époque.`;
+
+// Exemple affiché sur la page d'import des PNJ et lieux.
+export const EXEMPLE_IMPORT_PNJ = `# Lieu : Bibliothèque Orne
+Sous-titre : Université Miskatonic, Arkham
+Visible : oui
+La grande bibliothèque de l'université. Silence de rigueur.
+Secret : Le Necronomicon est dans la réserve, salle 3.
+
+# PNJ : Henry Armitage
+Sous-titre : Bibliothécaire en chef
+Statut : Vivant
+Lieu : Bibliothèque Orne
+Visible : non
+Vieil homme érudit, méfiant envers les curieux.
+Secret : Il sait ce qui s'est passé à Dunwich.`;
+
+// Parties de l'aperçu d'une fiche proposée par l'IA : meta (sous le nom),
+// haut (avant l'équipement), bas (après).
+export function apercuIA(d) {
+  const comps = d.competences.filter((x) => x.valeur != null).sort((a, b) => b.valeur - a.valeur);
+  const carac = ["FOR", "CON", "TAI", "DEX", "APP", "INT", "POU", "EDU", "Chance"];
+  return {
+    meta: `<p class="meta"><span>${esc(d.identite.occupation || "Occupation ?")}</span><span>${esc(d.identite.age)} ans</span>
+        ${d.identite.residence ? `<span>${esc(d.identite.residence)}</span>` : ""}</p>`,
+    haut: `<h3>Caractéristiques</h3>
+      <div class="caracs-ia">${carac.map((k) => `<span><small>${k === "EDU" ? "ÉDU" : k}</small>${esc(d.carac[k])}</span>`).join("")}</div>
+      <p class="discret">PV ${esc(d.etat.pv)} · PM ${esc(d.etat.pm)} · SAN ${esc(d.etat.san)}</p>
+      <h3>Compétences améliorées (${comps.length})</h3>
+      <ul class="liste-ia">${comps.map((x) => `<li>${esc(x.nom)}${x.spec ? ` (${esc(x.spec)})` : ""} <strong>${esc(x.valeur)} %</strong></li>`).join("")}</ul>`,
+    bas: `${d.argent.niveau_de_vie ? `<p>Niveau de vie : ${esc(d.argent.niveau_de_vie)}</p>` : ""}
+      ${d.histoire.description ? `<h3>Description</h3><p>${esc(d.histoire.description)}</p>` : ""}
+      ${["ideologie", "traits", "personnes"].filter((k) => d.histoire[k]).map((k) =>
+        `<p><small class="discret">${{ ideologie: "Idéologie", traits: "Traits", personnes: "Personnes importantes" }[k]} :</small> ${esc(d.histoire[k])}</p>`).join("")}`,
+  };
+}
 
 // Liste envoyée à l'IA : compétences (identifiant, nom, base) et catalogue numéroté.
 export function contexteIA(catalogue) {
