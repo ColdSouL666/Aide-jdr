@@ -18,7 +18,7 @@ export async function pageRegles(p = {}) {
   const systemes = verifier(await sb.from("game_systems").select("id, name, theme").order("name"));
   if (!systemeId) systemeId = systemes[0]?.id;
   const systeme = systemes.find((s) => s.id === systemeId);
-  if (!ctx) choisirTheme(systeme?.theme);
+  if (!ctx) choisirTheme(systeme?.theme, systeme?.name);
 
   const fiches = verifier(await sb.from("rules_sheets")
     .select("id, slug, title, icon, summary, body, position, updated_at")

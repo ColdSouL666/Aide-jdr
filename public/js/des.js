@@ -125,5 +125,17 @@ export const PREREGLAGES = [
   { t: "Garder & lancer", s: "6d10, garder les 3 plus hauts", expr: "6d10kh3", raison: "Réserve de dés" },
   { t: "Le pire de 3", s: "3d6, garder le plus bas", expr: "3d6kl1", raison: "Le pire de trois" },
   { t: "Mélange", s: "3d6 + 2d10 + 1d4 + 2", expr: "3d6 + 2d10 + 1d4 + 2", raison: "Dégâts combinés" },
-  { t: "Jet Cthulhu", s: "1d100 ≤ compétence", expr: "1d100", raison: "Compétence", mode: "le" },
 ];
+
+// Ce qui dépend du système de jeu dans le lanceur (V11) : jet proposé à
+// l'ouverture et préréglages en plus des génériques ci-dessus.
+// Un système absent de cette liste reçoit les valeurs par défaut.
+const DES_PAR_SYSTEME = {
+  cthulhu7: { jetParDefaut: "1d100", prereglages: [
+    { t: "Jet Cthulhu", s: "1d100 ≤ compétence", expr: "1d100", raison: "Compétence", mode: "le" }] },
+  mothership: { jetParDefaut: "1d100", prereglages: [] },
+};
+export function desDuSysteme(systemId) {
+  const s = DES_PAR_SYSTEME[systemId] || {};
+  return { jetParDefaut: s.jetParDefaut || "1d20", prereglages: [...PREREGLAGES, ...(s.prereglages || [])] };
+}

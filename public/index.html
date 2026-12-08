@@ -6,13 +6,17 @@
   <title>Aide JdR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Audiowide&family=Nunito:wght@400;600;700;800&family=Orbitron:wght@500;700&family=Exo+2:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-theme="defaut">
   <header class="entete" id="entete" hidden>
-    <a class="logo" href="#/">Aide JdR</a>
-    <button type="button" class="bouton-menu" id="bouton-menu" aria-expanded="false" aria-controls="menu-site">☰ Menu</button>
+    <div class="marque">
+      <a class="logo" href="#/">Aide JdR</a>
+      <span class="nom-systeme" id="nom-systeme" hidden></span>
+    </div>
+    <button type="button" class="bascule-ambiance" id="bascule-ambiance" hidden></button>
+    <button type="button" class="bouton-menu" id="bouton-menu" aria-expanded="false" aria-controls="menu-site" aria-label="Menu">☰<span class="mot-menu"> Menu</span></button>
     <nav class="menu" id="menu-site">
       <a href="#/" data-nav="accueil">Campagnes</a>
       <a href="#/catalogue" data-nav="catalogue">Catalogue</a>

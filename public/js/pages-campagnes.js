@@ -84,7 +84,7 @@ export async function pageCampagne(id) {
     return;
   }
   // Ambiance visuelle propre au système de jeu.
-  choisirTheme(c.game_systems?.theme);
+  choisirTheme(c.game_systems?.theme, c.game_systems?.name);
 
   const membres = verifier(await sb.from("campaign_members")
     .select("user_id, role, profiles(username, is_active)").eq("campaign_id", id));

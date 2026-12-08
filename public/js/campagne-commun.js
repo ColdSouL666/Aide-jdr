@@ -19,7 +19,7 @@ export async function chargerCampagne(id) {
       <p>Elle n'existe pas ou tu n'en fais pas partie.</p><p><a href="#/">Retour</a></p></section>`);
     return null;
   }
-  choisirTheme(c.game_systems?.theme);
+  choisirTheme(c.game_systems?.theme, c.game_systems?.name);
   const membres = verifier(await sb.from("campaign_members")
     .select("user_id, role, profiles(username)").eq("campaign_id", id));
   const monRole = membres.find((m) => m.user_id === moi.id)?.role;
@@ -90,7 +90,6 @@ export function ongletsCampagne(c, actif, gere = false, ficheCourante = null) {
     `<a href="${lien}" class="${cle === actif ? "actif" : ""}" ${cle === actif ? 'aria-current="page"' : ""}>${texte}</a>`;
   return `
   <div class="tete-campagne">
-    <p class="fil"><a href="#/">← Mes campagnes</a></p>
     <h1><a href="#/" class="retour-campagnes" aria-label="Retour à Mes campagnes" title="Mes campagnes">‹</a><span class="titre-campagne">${esc(c.name)}</span></h1>
     <nav class="onglets-campagne" aria-label="Sections de la campagne">
       ${o("campagne", `#/campagne/${esc(c.id)}`, "Campagne")}
