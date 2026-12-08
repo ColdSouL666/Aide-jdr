@@ -31,7 +31,7 @@ export async function pageDes(campagneId, ficheDemandee) {
   const { c, membres, pseudo, estMembre, estMeneur, gere } = ctx;
   const moi = etat.profil;
   const systeme = SYSTEMES[c.system_id];
-  const { jetParDefaut, prereglages } = desDuSysteme(c.system_id);
+  const { jetParDefaut, prereglages } = desDuSysteme(systeme);
 
   // Personnages : les miens (pour « Depuis ma fiche ») ; tous pour le meneur (demandes).
   const persos = verifier(await sb.from("characters").select("id, name, owner_id, data")

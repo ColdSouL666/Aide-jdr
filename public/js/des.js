@@ -128,14 +128,9 @@ export const PREREGLAGES = [
 ];
 
 // Ce qui dépend du système de jeu dans le lanceur (V11) : jet proposé à
-// l'ouverture et préréglages en plus des génériques ci-dessus.
-// Un système absent de cette liste reçoit les valeurs par défaut.
-const DES_PAR_SYSTEME = {
-  cthulhu7: { jetParDefaut: "1d100", prereglages: [
-    { t: "Jet Cthulhu", s: "1d100 ≤ compétence", expr: "1d100", raison: "Compétence", mode: "le" }] },
-  mothership: { jetParDefaut: "1d100", prereglages: [] },
-};
-export function desDuSysteme(systemId) {
-  const s = DES_PAR_SYSTEME[systemId] || {};
+// l'ouverture et préréglages en plus des génériques ci-dessus. Depuis la V12,
+// chaque module de système les donne dans DES ; sans DES, valeurs par défaut.
+export function desDuSysteme(systeme) {
+  const s = systeme?.DES || {};
   return { jetParDefaut: s.jetParDefaut || "1d20", prereglages: [...PREREGLAGES, ...(s.prereglages || [])] };
 }

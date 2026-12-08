@@ -24,7 +24,7 @@ async function lireErreur(error) {
 // c : campagne { id, name, system_id } ; membres : [{ user_id, role, profiles }] ; systeme : module du système
 export async function ouvrirCreationIA({ c, membres, systeme }) {
   fermerIA();
-  if (!systeme?.contexteIA) return;
+  if (!systeme?.contexteIA || !systeme.CONSIGNES_IA) return;
   const catalogue = await chargerCatalogue(c.system_id);
   let quota = (await sb.rpc("ai_quota")).data || { limite: 15, utilisees: 0 };
   let resultat = null;     // proposition vérifiée
@@ -42,7 +42,7 @@ export async function ouvrirCreationIA({ c, membres, systeme }) {
         <form id="f-ia" class="formulaire">
           <label>Décris le personnage
             <textarea name="description" rows="4" maxlength="1000" required
-              placeholder="ex. Professeur d'archéologie de 55 ans à Arkham, sceptique, ancien militaire, un peu alcoolique"></textarea></label>
+              placeholder="${esc(systeme.EXEMPLE_IA || "")}"></textarea></label>
           <label>Attribuer la fiche à
             <select name="proprio">
               <option value="">Personne pour l'instant</option>
@@ -85,7 +85,7 @@ export async function ouvrirCreationIA({ c, membres, systeme }) {
     enCours = true; majCompteur(); message(zone, "");
     apercu.innerHTML = `<p class="attente-ia">L'IA rédige la fiche… (10 à 30 secondes)</p>`;
     const { data, error } = await sb.functions.invoke("generer-fiche", {
-      body: { description, campaign_id: c.id, contexte: systeme.contexteIA(catalogue) },
+      body: { description, campaign_id: c.id, contexte: systeme.contexteIA(catalogue), consignes: systeme.CONSIGNES_IA },
     });
     enCours = false;
     if (error) {
@@ -109,32 +109,22 @@ export async function ouvrirCreationIA({ c, membres, systeme }) {
 
   function afficherApercu() {
     const r = resultat;
-    const d = r.data;
-    const comps = d.competences.filter((x) => x.valeur != null)
-      .sort((a, b) => b.valeur - a.valeur);
-    const carac = ["FOR", "CON", "TAI", "DEX", "APP", "INT", "POU", "EDU", "Chance"];
+    // Parties propres au système (caractéristiques, compétences, histoire…).
+    const ap = systeme.apercuIA?.(r.data) || {};
     apercu.innerHTML = `
     <section class="apercu-ia">
       <span class="tampon">Proposition — non enregistrée</span>
       <label class="champ-fiche">Nom <input id="nom-ia" maxlength="100" value="${esc(r.nom)}"></label>
-      <p class="meta"><span>${esc(d.identite.occupation || "Occupation ?")}</span><span>${esc(d.identite.age)} ans</span>
-        ${d.identite.residence ? `<span>${esc(d.identite.residence)}</span>` : ""}</p>
+      ${ap.meta || ""}
       ${r.corrections.length || r.avertissements.length ? `
         <div class="corrections-ia">
           <strong>Vérifié par le site :</strong>
           <ul>${r.corrections.map((x) => `<li>${esc(x)}</li>`).join("")}${r.avertissements.map((x) => `<li class="avertissement">${esc(x)}</li>`).join("")}</ul>
         </div>` : `<p class="succes-ia">✓ Vérifié par le site : rien à corriger.</p>`}
-      <h3>Caractéristiques</h3>
-      <div class="caracs-ia">${carac.map((k) => `<span><small>${k === "EDU" ? "ÉDU" : k}</small>${esc(d.carac[k])}</span>`).join("")}</div>
-      <p class="discret">PV ${esc(d.etat.pv)} · PM ${esc(d.etat.pm)} · SAN ${esc(d.etat.san)}</p>
-      <h3>Compétences améliorées (${comps.length})</h3>
-      <ul class="liste-ia">${comps.map((x) => `<li>${esc(x.nom)}${x.spec ? ` (${esc(x.spec)})` : ""} <strong>${esc(x.valeur)} %</strong></li>`).join("")}</ul>
+      ${ap.haut || ""}
       <h3>Équipement (${r.objets.length})</h3>
       ${r.objets.length ? `<ul class="liste-ia">${r.objets.map((o) => `<li>${esc(o.item.name)}${o.quantite > 1 ? ` ×${o.quantite}` : ""}</li>`).join("")}</ul>` : `<p class="vide">Aucun objet.</p>`}
-      ${d.argent.niveau_de_vie ? `<p>Niveau de vie : ${esc(d.argent.niveau_de_vie)}</p>` : ""}
-      ${d.histoire.description ? `<h3>Description</h3><p>${esc(d.histoire.description)}</p>` : ""}
-      ${["ideologie", "traits", "personnes"].filter((k) => d.histoire[k]).map((k) =>
-        `<p><small class="discret">${{ ideologie: "Idéologie", traits: "Traits", personnes: "Personnes importantes" }[k]} :</small> ${esc(d.histoire[k])}</p>`).join("")}
+      ${ap.bas || ""}
       <div class="en-ligne actions-ia">
         <button type="button" class="principal" id="enregistrer-ia">Créer la fiche</button>
         <button type="button" class="secondaire" id="relancer-ia">Relancer</button>

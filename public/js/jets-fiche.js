@@ -1,17 +1,17 @@
 // Jets de dés depuis la fiche de personnage (V9), sans quitter la page :
-// - clic sur une compétence, SAN, Chance ou 🎲 d'une arme → le jet part tout de
-//   suite et s'affiche dans un encart flottant (comme les profils de PNJ, V8) ;
-// - clic sur une caractéristique → info-bulle (description + jets Normal /
-//   Difficile / Extrême) ;
+// - clic sur une valeur de la fiche (compétence, SAN, Chance, 🎲 d'une arme pour
+//   Cthulhu) → le jet part tout de suite et s'affiche dans un encart flottant ;
+// - clic sur une caractéristique → info-bulle (description + paliers du système,
+//   ex. Normal / Difficile / Extrême pour Cthulhu) ;
+// Le jet (dé, seuil, niveau de réussite) vient du module du système (V12).
 // - bouton « 🎲 Lanceur » → panneau avec le lanceur complet, les demandes du
 //   meneur et les derniers jets de la table, en direct.
 // Les dés sont toujours tirés par la base (roll_dice, answer_dice_request).
 import { sb } from "./supabase.js";
 import { esc, message, traduireErreur } from "./ui.js";
 import {
-  TYPES_RAPIDES, lire, expressionDe, pourLaBase, htmlResultat, htmlPetitsDes, htmlVerdict, signeSeuil,
+  TYPES_RAPIDES, lire, expressionDe, pourLaBase, htmlResultat, htmlPetitsDes, htmlVerdict, signeSeuil, desDuSysteme,
 } from "./des.js";
-import { niveauReussite } from "./profil-pnj.js";
 
 const CHAMPS_JET = "id, author_id, character_id, character_name, visibility, request_id, created_at, " +
   "d:dice_roll_details(label, expression, groups, modifier, total, threshold_mode, threshold, success)";
@@ -30,6 +30,7 @@ export function installerJetsFiche(o) {
   if (!estMeneur && visibilite === "cache") visibilite = "prive";
   let enCours = false;
   let dernierJet = null;     // pour « Relancer »
+  let paliersOuverts = {};    // dé et type de seuil de l'info-bulle ouverte
   let demandes = [];         // demandes de jet ouvertes pour ce personnage
   let derniers = [];         // derniers jets de la table
   let panneau = null;
@@ -86,7 +87,7 @@ export function installerJetsFiche(o) {
     flottant.hidden = false;
   }
 
-  // jet = { nom, expr, seuil, degats, competence } (voir systeme.jetDepuisFiche)
+  // jet = { nom, expr, seuil, mode, degats, competence } (voir systeme.jetDepuisFiche)
   async function jetFiche(jet) {
     if (enCours || !jet) return;
     enCours = true;
@@ -102,10 +103,11 @@ export function installerJetsFiche(o) {
         return ouvrirFlottant(`${perso} — ${jet.nom}`, "", `<p class="message erreur">Pas de valeur à lancer : remplis-la d'abord sur la fiche.</p>`);
       }
       const titre = jet.competence ? `${jet.nom} (${jet.competence})` : jet.nom;
-      const r = await lancer("1d100", titre, jet.seuil);
+      const mode = jet.mode || "le";
+      const r = await lancer(jet.expr, titre, jet.seuil, mode);
       if (r.erreur) return ouvrirFlottant(`${perso} — ${titre}`, "", `<p class="message erreur">${esc(r.erreur)}</p>`);
-      const niveau = niveauReussite(r.data.total, jet.seuil);
-      ouvrirFlottant(`${perso} — ${titre}`, `1D100, réussite si ≤ ${jet.seuil}`,
+      const niveau = systeme?.niveauReussite?.(r.data.total, jet.seuil);
+      ouvrirFlottant(`${perso} — ${titre}`, `${jet.expr.toUpperCase()}, réussite si ${signeSeuil(mode)} ${jet.seuil}`,
         ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : <strong>${niveau}</strong></p>` : "") +
         (jet.degats ? `<button type="button" class="${r.data.success ? "principal" : "secondaire"} petit" data-degats>
           💥 Lancer les dégâts : ${esc(jet.degats.toUpperCase())}</button><div class="ligne-suite"></div>` : ""));
@@ -144,11 +146,13 @@ export function installerJetsFiche(o) {
     b.dataset.cle = cle;
     b.setAttribute("role", "dialog");
     b.setAttribute("aria-label", nom);
-    const bouton = (seuil, lib, suffixe) => `<button type="button" data-seuil="${seuil}" data-nomjet="${esc(nom + suffixe)}">${lib}<b>${seuil}</b></button>`;
+    const paliers = v == null ? [] : systeme?.paliersJet?.(v) || [{ libelle: "🎲 Lancer", suffixe: "", seuil: v }];
     b.innerHTML = `<h4>${esc(nom)} <small>(${cle === "EDU" ? "ÉDU" : esc(cle)})</small></h4>
       ${quoi ? `<p>${esc(quoi)}</p>` : ""}${sert ? `<p class="sert">${esc(sert)}</p>` : ""}
-      <p class="sert">Les deux petits nombres : seuil <em>Difficile</em> (moitié) et <em>Extrême</em> (cinquième).</p>
-      ${peutLancer && v != null ? `<div class="seuils">${bouton(v, "🎲 Normal", "")}${bouton(Math.floor(v / 2), "Difficile", " (difficile)")}${bouton(Math.floor(v / 5), "Extrême", " (extrême)")}</div>` : ""}`;
+      ${systeme?.AIDE_PALIERS ? `<p class="sert">${systeme.AIDE_PALIERS}</p>` : ""}
+      ${peutLancer && paliers.length ? `<div class="seuils">${paliers.map((p) =>
+        `<button type="button" data-seuil="${p.seuil}" data-nomjet="${esc(nom + p.suffixe)}">${p.libelle}<b>${p.seuil}</b></button>`).join("")}</div>` : ""}`;
+    paliersOuverts = { expr: jet.expr, mode: jet.mode };
     document.body.appendChild(b);
     const r = cible.getBoundingClientRect();
     const gauche = Math.min(Math.max(8, r.left + scrollX + r.width / 2 - 30), scrollX + document.documentElement.clientWidth - b.offsetWidth - 8);
@@ -174,7 +178,7 @@ export function installerJetsFiche(o) {
         <div class="des-rapides">${TYPES_RAPIDES.map((f) =>
           `<button type="button" data-ajout="${f}" aria-label="Ajouter un d${f}"><span class="forme f-d${f}"></span>d${f}</button>`).join("")}</div>
         <h3>Composer le jet</h3>
-        <div class="expression"><input id="lanceur-expr" autocomplete="off" spellcheck="false" autocapitalize="off" value="1d100" aria-label="Jet à lancer"></div>
+        <div class="expression"><input id="lanceur-expr" autocomplete="off" spellcheck="false" autocapitalize="off" value="${esc(desDuSysteme(systeme).jetParDefaut)}" aria-label="Jet à lancer"></div>
         <p class="aide">Ex. <code>3d6 + 2d10 + 1d4</code>, <code>4d6kh3</code> (garder les 3 plus hauts), <code>1d100 + 1d6 - 2</code>.
           <button type="button" class="lien petit" data-vider-expr>Effacer</button></p>
         <div class="options-jet">
@@ -346,7 +350,7 @@ export function installerJetsFiche(o) {
     }
     if (cible.dataset.seuil && cible.closest(".bulle-carac")) {
       fermerBulle();
-      return jetFiche({ nom: cible.dataset.nomjet, expr: "1d100", seuil: +cible.dataset.seuil });
+      return jetFiche({ nom: cible.dataset.nomjet, ...paliersOuverts, seuil: +cible.dataset.seuil });
     }
     if (cible.hasAttribute("data-fermer-jet")) { flottant.hidden = true; return; }
     if (cible.hasAttribute("data-relancer")) return jetFiche(dernierJet);

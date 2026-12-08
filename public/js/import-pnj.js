@@ -6,15 +6,17 @@
 //   Statut : Vivant
 //   Lieu : Bibliothèque Orne          (PNJ seulement : lieu où le trouver)
 //   Visible : non                     (non par défaut)
-//   Texte libre = ce que savent les investigateurs.
+//   Texte libre = ce que savent les personnages joueurs.
 //   Secret : tout ce qui suit va dans les notes du meneur.
 //   Profil : (V8) tout ce qui suit est le profil de jeu (statistiques), jusqu'à
-//   un éventuel « Secret : ». Voir profil-pnj.js pour son écriture.
+//   un éventuel « Secret : ». Son écriture dépend du système (profilPnj
+//   dans le module, ex. systemes/cthulhu7-profil-pnj.js).
 //
 // Le même contenu est accepté en JSON : [{ "type": "pnj", "nom": "…", "sous_titre": "…",
 // "statut": "…", "lieu": "…", "visible": false, "description": "…", "secret": "…", "profil": "…" }].
 import { normaliserTexte } from "./ui.js";
-import { LIMITE_PROFIL } from "./profil-pnj.js";
+// Longueur maximale du texte d'un profil de jeu (même limite que la base).
+const LIMITE_PROFIL = 20000;
 
 export const LIMITES = { nom: 120, sousTitre: 200, texte: 20000, cartes: 200 };
 const norm = (t) => normaliserTexte(t).replace(/[^a-z0-9]+/g, " ").trim();

@@ -4,10 +4,7 @@ import { etat, naviguer } from "./state.js";
 import { render, esc, message, traduireErreur, confirmerEnDeuxTemps, normaliserTexte } from "./ui.js";
 import { verifier, chargerCampagne, ongletsCampagne, texteLibre, initiales } from "./campagne-commun.js";
 import { lireImport, preparerImport, versTexte, iaVersTexte } from "./import-pnj.js";
-import {
-  lireProfil, htmlProfil, resumeProfil, estGroupe, suiviInitial, suiviValide, fusionnerSuivi, blesser,
-  niveauReussite, MODELE_PROFIL, MAX_EXEMPLAIRES,
-} from "./profil-pnj.js";
+import { SYSTEMES, motsDuSysteme } from "./systemes/index.js";
 import { lire, pourLaBase, htmlPetitsDes, htmlVerdict } from "./des.js";
 
 // Profils de jeu (V8) de la campagne, pour le meneur : Map card_id → { source, tracking }.
@@ -20,23 +17,9 @@ async function chargerProfils(campagneId) {
   return { profils: new Map(data.map((x) => [x.card_id, x])), indispo: false };
 }
 
-const AIDE_FORMAT_PROFIL = `<details class="apercu aide-profil"><summary>Aide-mémoire de l'écriture du profil</summary>
-<pre class="exemple-import">Exemplaires : 4                     ← facultatif : profil de groupe
-  (ou des noms : Tête noire au couteau, Tête noire à la batte, …)
-FOR 55   CON 50   TAI 55   DEX 50   INT 50     ← « – » pour une case vide
-APP 45   POU 45   ÉDU 60   SAN 40   PV 10      ← (texte) après une valeur = remarque
-Imp : 0   Carrure : 0   MVT : 6/12 (en volant)   PM : 9
-Attaques par round : 1
-Combat
-- Couteau 40 % (20/8), dégâts 1D4+2          ← une ligne par attaque
-- Titiller 40 % (20/8), effet 1D6+1 (rounds)  ← « effet » au lieu de « dégâts »
-Esquive 25 % (12/5)
-Protection : 2 points (peau)                  ← le nombre est déduit des blessures
-Compétences : Discrétion 30 %, Écouter 30 %
-Perte de SAN : 0/1D6 à la vue de la créature
-Sortilèges : Appeler le Noir
-Pouvoirs :
-Texte libre, sur plusieurs lignes si besoin.</pre></details>`;
+// Aide-mémoire de l'écriture du profil (fourni par le module du système).
+const aideFormatProfil = (P) => P?.AIDE_FORMAT ? `<details class="apercu aide-profil"><summary>Aide-mémoire de l'écriture du profil</summary>
+<pre class="exemple-import">${esc(P.AIDE_FORMAT)}</pre></details>` : "";
 
 export const STATUTS = {
   pnj: ["Vivant", "Mort", "Disparu", "En fuite", "Inconnu"],
@@ -53,6 +36,9 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
   const ctx = await chargerCampagne(campagneId);
   if (!ctx) return;
   const { c, gere } = ctx;
+  // Profils de jeu : seulement si le module du système les fournit (V12).
+  const P = SYSTEMES[c.system_id]?.profilPnj;
+  const mots = motsDuSysteme(c.system_id);
   const kind = type === "lieux" ? "lieu" : "pnj";
   const base = `/campagne/${c.id}/${type}`;
 
@@ -64,14 +50,14 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
   const nb = { pnj: cartes.filter((k) => k.kind === "pnj").length, lieu: lieux.length };
 
   if (vue === "importer") return pageImport(ctx, cartes, type);
-  const { profils, indispo: profilsIndispo } = gere && kind === "pnj" ? await chargerProfils(c.id) : { profils: new Map(), indispo: false };
+  const { profils, indispo: profilsIndispo } = gere && kind === "pnj" && P ? await chargerProfils(c.id) : { profils: new Map(), indispo: false };
 
   const courante = vue && vue !== "nouveau" ? cartes.find((k) => k.id === vue && k.kind === kind) : null;
   const edition = gere && (vue === "nouveau" || (courante && action === "modifier"));
-  const editionProfil = gere && kind === "pnj" && courante && action === "profil" && !profilsIndispo;
+  const editionProfil = gere && kind === "pnj" && !!P && courante && action === "profil" && !profilsIndispo;
   const profilCourant = courante ? profils.get(courante.id) : null;
-  let pr = profilCourant ? lireProfil(profilCourant.source) : null;
-  let suivi = pr ? suiviValide(profilCourant.tracking, pr) : [];
+  let pr = profilCourant ? P.lireProfil(profilCourant.source) : null;
+  let suivi = pr ? P.suiviValide(profilCourant.tracking, pr) : [];
 
   // Détails réservés au meneur, et séances où la fiche est citée.
   let secret = "";
@@ -102,7 +88,7 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
       <p>${badgeStatut(k.status)}${(() => {
         const p = profils.get(k.id);
         if (!p) return "";
-        const n = lireProfil(p.source).exemplaires?.length;
+        const n = P.lireProfil(p.source).exemplaires?.length;
         return `${n ? ` <span class="badge a-groupe">👥 ×${n}</span>` : ""} <span class="badge a-profil">📊 Profil</span>`;
       })()}</p>
       ${gere ? `<p class="visibilite">${k.is_visible ? "👁 Visible des joueurs" : "🔒 Caché aux joueurs"}</p>` : ""}
@@ -131,7 +117,7 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
         <button type="button" class="secondaire petit" id="basculer-visible">${k.is_visible ? "Cacher aux joueurs" : "Montrer aux joueurs"}</button>
       </p>` : ""}
       ${blocProfil(k)}
-      <h3>Ce que savent les investigateurs</h3>
+      <h3>Ce que savent les ${esc(mots.personnages)}</h3>
       ${k.description ? texteLibre(k.description) : `<p class="vide">Rien pour l'instant.</p>`}
       ${gere ? `<div class="notes-secretes">
         <h3>🔒 Notes du meneur <small>(jamais visibles des joueurs)</small></h3>
@@ -146,17 +132,17 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
   let jetsCaches = true;
   try { jetsCaches = localStorage.getItem("aide-jdr-jets-pnj-caches") !== "0"; } catch { /* stockage bloqué */ }
   const blocProfil = (k) => {
-    if (!gere || kind !== "pnj") return "";
+    if (!gere || kind !== "pnj" || !P) return "";
     if (profilsIndispo) return `<p class="message erreur">Profils de jeu indisponibles : lance d'abord le script <code>08_profils_pnj.sql</code> dans Supabase.</p>`;
     if (!pr) return `<p class="en-ligne ajout-profil"><a class="bouton secondaire petit" href="#${base}/${esc(k.id)}/profil">📊 Ajouter un profil de jeu</a>
-      <span class="aide">Caractéristiques, combat, compétences, PV suivis en direct. Visible par toi seul.</span></p>`;
+      <span class="aide">${esc(P.DESCRIPTION || "")} Visible par toi seul.</span></p>`;
     return `<section class="profil" id="profil">
-      <div class="profil-tete"><h3>📊 Profil de jeu${estGroupe(pr) ? ` — groupe de <span id="nb-exemplaires">${suivi.length}</span>` : ""} <small>· visible par toi seul</small></h3>
+      <div class="profil-tete"><h3>📊 Profil de jeu${P.estGroupe(pr) ? ` — groupe de <span id="nb-exemplaires">${suivi.length}</span>` : ""} <small>· visible par toi seul</small></h3>
         <span class="profil-actions">
           <label class="case" title="Les jets lancés d'ici sont cachés aux joueurs"><input type="checkbox" id="jets-caches" ${jetsCaches ? "checked" : ""}> Jets cachés</label>
           <a class="bouton secondaire petit" href="#${base}/${esc(k.id)}/profil">✎ Modifier le profil</a></span></div>
-      <p class="aide">Clique sur une valeur pour lancer 1D100 (½ et ⅕ en petit), ou sur des dégâts pour les lancer. Les jets vont dans le fil de la table (onglet Dés).</p>
-      <div id="profil-contenu">${htmlProfil(pr, suivi, { interactif: true })}</div>
+      ${P.AIDE_JETS ? `<p class="aide">${esc(P.AIDE_JETS)}</p>` : ""}
+      <div id="profil-contenu">${P.htmlProfil(pr, suivi, { interactif: true })}</div>
       <p class="aide etat-suivi" id="etat-suivi" aria-live="polite"></p>
     </section>`;
   };
@@ -165,10 +151,10 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
     <form id="f-profil" class="formulaire detail-pnj">
       <h2 class="titre-cr">📊 Profil de jeu de « ${esc(k.name)} »</h2>
       <p class="aide">Écris ou colle le profil du livre presque tel quel. L'aperçu se met à jour pendant que tu tapes. Visible par toi seul, jamais par les joueurs.</p>
-      ${AIDE_FORMAT_PROFIL}
+      ${aideFormatProfil(P)}
       <div class="editeur-profil">
         <label>Profil
-          <textarea name="source" rows="20" maxlength="20000" spellcheck="false">${esc(profilCourant?.source ?? MODELE_PROFIL)}</textarea></label>
+          <textarea name="source" rows="20" maxlength="20000" spellcheck="false">${esc(profilCourant?.source ?? P.MODELE_PROFIL)}</textarea></label>
         <div class="apercu-profil" id="apercu-profil"></div>
       </div>
       <div class="en-ligne">
@@ -195,7 +181,7 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
           ${lieux.map((l) => `<option value="${esc(l.id)}" ${l.id === k?.place_id ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
         </select></label>` : ""}
       </div>
-      <label>Ce que savent les investigateurs
+      <label>Ce que savent les ${esc(mots.personnages)}
         <textarea name="description" rows="6" maxlength="20000" placeholder="Visible des joueurs si la fiche est visible">${esc(k?.description || "")}</textarea></label>
       <label class="notes-secretes">🔒 Notes du meneur (jamais visibles des joueurs)
         <textarea name="gm_notes" rows="5" maxlength="20000" placeholder="Secrets, motivations, statistiques…">${esc(secret)}</textarea></label>
@@ -280,7 +266,7 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
 
     const redessiner = () => {
       const qui = document.getElementById("qui-agit")?.value;
-      document.getElementById("profil-contenu").innerHTML = htmlProfil(pr, suivi, { interactif: true });
+      document.getElementById("profil-contenu").innerHTML = P.htmlProfil(pr, suivi, { interactif: true });
       const sel = document.getElementById("qui-agit");
       if (sel && qui != null && !sel.options[+qui]?.disabled) sel.value = qui;
       const nb = document.getElementById("nb-exemplaires");
@@ -298,24 +284,25 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
       clearTimeout(minuterie);
       minuterie = setTimeout(async () => {
         const { error } = await sb.from("campaign_card_profiles").update({ tracking: suivi }).eq("card_id", courante.id);
-        etatSuivi(error ? "PV non enregistrés : " + traduireErreur(error) : "PV et PM enregistrés ✓", !!error);
+        etatSuivi(error ? (P.SUIVI_NON_ENREGISTRE || "Suivi non enregistré : ") + traduireErreur(error)
+          : P.SUIVI_ENREGISTRE || "Suivi enregistré ✓", !!error);
       }, 500);
     };
     etat.nonEnregistre = () => false;
 
     const nomActeur = () => {
-      if (!estGroupe(pr)) return courante.name;
+      if (!P.estGroupe(pr)) return courante.name;
       const e = suivi[+(document.getElementById("qui-agit")?.value || 0)];
       if (!e) return courante.name;
       return /^Exemplaire \d+$/.test(e.nom) ? `${courante.name} n°${e.nom.replace(/\D+/g, "")}` : e.nom;
     };
 
-    async function jet(expr, label, seuil) {
+    async function jet(expr, label, seuil, mode = "le") {
       const lu = lire(expr);
       if (lu.erreur) return { erreur: `« ${expr} » : ${lu.erreur}` };
       const { data, error } = await sb.rpc("roll_dice", {
         p_campaign: c.id, p_groups: pourLaBase(lu.groupes), p_modifier: lu.modif,
-        p_label: label.slice(0, 120), p_threshold_mode: seuil != null ? "le" : null,
+        p_label: label.slice(0, 120), p_threshold_mode: seuil != null ? mode : null,
         p_threshold: seuil ?? null, p_visibility: jetsCaches ? "cache" : "table",
       });
       return error ? { erreur: traduireErreur(error) } : { data };
@@ -333,10 +320,11 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
 
     async function jetPourcentage(action, v, degats, effet) {
       const acteur = nomActeur();
-      const r = await jet("1d100", `${acteur} : ${action}`, v);
+      const j = P.jetValeur(v);
+      const r = await jet(j.expr, `${acteur} : ${action}`, j.seuil, j.mode);
       if (r.erreur) return ouvrir(`${acteur} — ${action}`, "", `<p class="message erreur">${esc(r.erreur)}</p>`);
-      const niveau = niveauReussite(r.data.total, v);
-      ouvrir(`${acteur} — ${action}`, `1D100, réussite si ≤ ${v}`,
+      const niveau = P.niveauReussite?.(r.data.total, v);
+      ouvrir(`${acteur} — ${action}`, j.sous,
         ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : ${niveau}</p>` : "") +
         (degats ? `<button type="button" class="${r.data.success ? "principal" : "secondaire"} petit bouton-suite"
             data-jet="des" data-des="${esc(degats)}" data-nom="${esc(action)} (${effet ? "effet" : "dégâts"})" data-suite="1">
@@ -367,10 +355,7 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
         return;
       }
       if (b.dataset.suivi) {
-        const s = suivi[+b.dataset.suivi];
-        const cle = b.dataset.cle, max = cle === "pv" ? s.max : s.maxPm;
-        s[cle] = Math.max(0, Math.min(max, (+s[cle] || 0) + +b.dataset.pas));
-        if (cle === "pv" && s.pv >= s.max) s.grave = false;
+        P.ajusterSuivi(suivi[+b.dataset.suivi], b.dataset.cle, +b.dataset.pas);
         return sauver();
       }
       if (b.dataset.blesser) {
@@ -378,17 +363,16 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
         const deg = +zone.querySelector(`[data-blessure="${i}"]`).value;
         if (!(deg > 0)) return zone.querySelector(`[data-blessure="${i}"]`).focus();
         const prot = zone.querySelector(`[data-protection="${i}"]`)?.checked ? pr.protection : 0;
-        blesser(suivi[i], Math.min(deg, 999), prot);
+        P.blesser(suivi[i], Math.min(deg, 999), prot);
         return sauver();
       }
       if (b.hasAttribute("data-ajout-exemplaire")) {
-        if (suivi.length >= MAX_EXEMPLAIRES) return;
-        const pv = pr.caracs.PV || 0;
-        suivi.push({ nom: `Exemplaire ${suivi.length + 1}`, pv, max: pv, grave: false });
+        if (suivi.length >= P.MAX_EXEMPLAIRES) return;
+        suivi.push(P.nouvelExemplaire(pr, suivi));
         return sauver();
       }
       if (b.hasAttribute("data-soigner")) {
-        suivi.forEach((s) => { s.pv = s.max; s.grave = false; if (s.maxPm != null) s.pm = s.maxPm; });
+        P.soigner(suivi);
         return sauver();
       }
     };
@@ -412,10 +396,10 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
     let modifie = false;
     etat.nonEnregistre = () => modifie;
     const maj = () => {
-      const p = lireProfil(f.source.value);
-      apercu.innerHTML = `<strong>Aperçu</strong><p class="aide">${esc(resumeProfil(p))}</p>
+      const p = P.lireProfil(f.source.value);
+      apercu.innerHTML = `<strong>Aperçu</strong><p class="aide">${esc(P.resumeProfil(p))}</p>
         ${p.avert.length ? `<ul class="avertissements-import">${p.avert.map((a) => `<li>Ligne non comprise, gardée dans les pouvoirs : « ${esc(a)} »</li>`).join("")}</ul>` : ""}
-        <div class="profil profil-apercu">${htmlProfil(p, suiviInitial(p))}</div>`;
+        <div class="profil profil-apercu">${P.htmlProfil(p, P.suiviInitial(p))}</div>`;
     };
     maj();
     f.source.addEventListener("input", () => { modifie = true; maj(); });
@@ -424,8 +408,8 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
       const zone = document.getElementById("msg-profil");
       const source = f.source.value.trim();
       if (!source) return message(zone, "Le profil est vide. Pour l'enlever, utilise « Supprimer le profil ».");
-      const p = lireProfil(source);
-      const tracking = pr ? fusionnerSuivi(suivi, p) : suiviInitial(p);
+      const p = P.lireProfil(source);
+      const tracking = pr ? P.fusionnerSuivi(suivi, p) : P.suiviInitial(p);
       const { error } = await sb.from("campaign_card_profiles").upsert({ card_id: courante.id, source, tracking });
       if (error) return message(zone, traduireErreur(error));
       modifie = false;
@@ -478,23 +462,28 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
 
 // --- Import / export (V6) ------------------------------------------------
 
-const EXEMPLE = `# Lieu : Bibliothèque Orne
-Sous-titre : Université Miskatonic, Arkham
+// Exemple neutre, remplacé par celui du module du système s'il en donne un (V12).
+const EXEMPLE_GENERIQUE = `# Lieu : Le vieux phare
+Sous-titre : Pointe nord de l'île
 Visible : oui
-La grande bibliothèque de l'université. Silence de rigueur.
-Secret : Le Necronomicon est dans la réserve, salle 3.
+Une tour blanche battue par les vents. La porte est condamnée.
+Secret : Le gardien y cache encore quelque chose.
 
-# PNJ : Henry Armitage
-Sous-titre : Bibliothécaire en chef
+# PNJ : Marthe Leroy
+Sous-titre : Aubergiste
 Statut : Vivant
-Lieu : Bibliothèque Orne
+Lieu : Le vieux phare
 Visible : non
-Vieil homme érudit, méfiant envers les curieux.
-Secret : Il sait ce qui s'est passé à Dunwich.`;
+Bavarde, connaît tout le monde au village.
+Secret : Elle a vu le gardien la nuit du naufrage.`;
 
 async function pageImport(ctx, cartes, type) {
   const { c } = ctx;
   const moi = etat.profil;
+  const S = SYSTEMES[c.system_id];
+  const P = S?.profilPnj;
+  const mots = motsDuSysteme(c.system_id);
+  const EXEMPLE = S?.EXEMPLE_IMPORT_PNJ || EXEMPLE_GENERIQUE;
   const retour = `#/campagne/${c.id}/${type}`;
   if (!ctx.gere) {
     render(`${ongletsCampagne(c, "pnj")}<section class="carte"><p class="vide">L'import est réservé au meneur.</p></section>`);
@@ -507,13 +496,13 @@ async function pageImport(ctx, cartes, type) {
   <section class="carte page-pnj page-import">
     <p class="fil"><a href="${retour}">← PNJ et lieux</a></p>
     <h2 class="titre-cr">Importer des PNJ et des lieux</h2>
-    ${moi.is_admin ? `
+    ${moi.is_admin && S?.CONSIGNES_IA_PNJ ? `
     <details class="ia-pnj" id="ia-pnj">
       <summary>✨ Les faire proposer par l'IA</summary>
       <form id="f-ia-pnj" class="formulaire">
         <label>Décris le scénario ou ce dont tu as besoin
           <textarea name="description" rows="4" maxlength="1000"
-            placeholder="ex. Petit port de pêche du Massachusetts en 1925 : un culte local, le maire complice, une vieille église et le phare abandonné."></textarea></label>
+            placeholder="${esc(S.EXEMPLE_IA_PNJ || "")}"></textarea></label>
         <div class="en-ligne">
           <button type="submit" class="principal" id="generer-pnj">Proposer des PNJ et des lieux</button>
           <span class="compteur-ia" id="compteur-ia"></span>
@@ -536,15 +525,15 @@ async function pageImport(ctx, cartes, type) {
           <li>Une fiche commence par <code># PNJ : Nom</code> ou <code># Lieu : Nom</code>.</li>
           <li>Lignes facultatives : <code>Sous-titre :</code>, <code>Statut :</code>, <code>Lieu :</code> (pour un PNJ),
             <code>Visible : oui</code> ou <code>non</code>. Sans « Visible », la fiche est <strong>cachée</strong> aux joueurs.</li>
-          <li>Le reste du texte devient ce que savent les investigateurs.</li>
+          <li>Le reste du texte devient ce que savent les ${esc(mots.personnages)}.</li>
           <li>Tout ce qui suit <code>Secret :</code> va dans les notes du meneur, jamais visibles des joueurs.</li>
-          <li>Pour un PNJ, tout ce qui suit <code>Profil :</code> est son profil de jeu (statistiques), jamais visible des joueurs non plus.
-            Il peut se placer avant ou après le secret. Une fiche qui ne contient que son nom et un profil met à jour seulement le profil.</li>
+          ${P ? `<li>Pour un PNJ, tout ce qui suit <code>Profil :</code> est son profil de jeu (statistiques), jamais visible des joueurs non plus.
+            Il peut se placer avant ou après le secret. Une fiche qui ne contient que son nom et un profil met à jour seulement le profil.</li>` : ""}
           <li>Le JSON est aussi accepté : <code>[{"type": "pnj", "nom": "…", "sous_titre": "…", "statut": "…", "lieu": "…", "visible": false, "description": "…", "secret": "…"}]</code>.</li>
         </ul>
         <pre class="exemple-import">${esc(EXEMPLE)}</pre>
       </details>
-      ${AIDE_FORMAT_PROFIL}
+      ${aideFormatProfil(P)}
       <p class="message" id="msg-import" hidden></p>
     </form>
     <div id="apercu-import"></div>
@@ -578,7 +567,8 @@ async function pageImport(ctx, cartes, type) {
     preparees = preparerImport(lues, cartes, STATUTS).map((x) => {
       if (!x.profil) return x;
       if (x.kind !== "pnj") return { ...x, profil: "", avertissements: [...x.avertissements, "Profil ignoré : seuls les PNJ ont un profil de jeu."] };
-      const pr = lireProfil(x.profil);
+      if (!P) return { ...x, profil: "", avertissements: [...x.avertissements, "Profil ignoré : ce système de jeu n'a pas encore de profils de PNJ."] };
+      const pr = P.lireProfil(x.profil);
       const profilSeul = !x.description.trim() && !x.secret.trim() && !x.subtitle && !x.status && !x.lieu && x.visible === null;
       const avert = pr.avert.length ? [`Profil : ${pr.avert.length} ligne${pr.avert.length > 1 ? "s" : ""} non comprise${pr.avert.length > 1 ? "s" : ""}, gardée${pr.avert.length > 1 ? "s" : ""} dans les pouvoirs (${pr.avert.slice(0, 2).map((a) => `« ${a.slice(0, 40)} »`).join(", ")}${pr.avert.length > 2 ? "…" : ""}).`] : [];
       return { ...x, pr, profilSeul, avertissements: [...x.avertissements, ...avert] };
@@ -592,12 +582,12 @@ async function pageImport(ctx, cartes, type) {
           ${x.lieu ? `<span class="discret">📍 ${esc(x.lieu)}</span>` : ""}
           <span class="badge ${x.visible ? "vert" : "cadenas"}">${x.visible ? "👁 Visible" : "🔒 Cachée"}</span>
           ${x.secret ? `<span class="badge cadenas" title="Notes du meneur">🔒 Secret</span>` : ""}
-          ${x.profil && x.kind === "pnj" ? `<span class="badge a-profil" title="${esc(resumeProfil(x.pr))}">📊 Profil${x.pr.exemplaires ? ` ×${x.pr.exemplaires.length}` : ""}</span>` : ""}
+          ${x.profil && x.kind === "pnj" ? `<span class="badge a-profil" title="${esc(P.resumeProfil(x.pr))}">📊 Profil${x.pr.exemplaires ? ` ×${x.pr.exemplaires.length}` : ""}</span>` : ""}
           ${x.existante && !x.doublon ? `<select data-choix="${i}" aria-label="Fiche déjà présente">
             <option value="ignorer">Déjà présente : ignorer</option>
             <option value="maj" ${x.profilSeul ? "selected" : ""}>Déjà présente : ${x.profilSeul ? "mettre à jour le profil" : "mettre à jour"}</option></select>` : x.doublon ? "" : `<span class="badge">Nouvelle</span>`}
         </span>
-        ${x.profil && x.kind === "pnj" ? `<span class="resume-profil discret">📊 ${esc(resumeProfil(x.pr))}</span>` : ""}
+        ${x.profil && x.kind === "pnj" ? `<span class="resume-profil discret">📊 ${esc(P.resumeProfil(x.pr))}</span>` : ""}
         ${x.avertissements.length ? `<ul class="avertissements-import">${x.avertissements.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
       </li>`;
     document.getElementById("apercu-import").innerHTML = `
@@ -668,10 +658,10 @@ async function pageImport(ctx, cartes, type) {
         if (r.error) { message(zone, `Notes secrètes de « ${x.name} » non enregistrées : ${traduireErreur(r.error)}`); return; }
       }
       if (x.profil && x.kind === "pnj") {
-        let tracking = suiviInitial(x.pr);
+        let tracking = P.suiviInitial(x.pr);
         if (x.existante) {
           const a = await sb.from("campaign_card_profiles").select("source, tracking").eq("card_id", rep.data.id).maybeSingle();
-          if (a.data) tracking = fusionnerSuivi(suiviValide(a.data.tracking, lireProfil(a.data.source)), x.pr);
+          if (a.data) tracking = P.fusionnerSuivi(P.suiviValide(a.data.tracking, P.lireProfil(a.data.source)), x.pr);
         }
         const r = await sb.from("campaign_card_profiles").upsert({ card_id: rep.data.id, source: x.profil, tracking });
         if (r.error) {
@@ -712,7 +702,7 @@ async function pageImport(ctx, cartes, type) {
         cartes.map((x) => `- ${x.kind === "pnj" ? "PNJ" : "Lieu"} : ${x.name}${x.subtitle ? ` (${x.subtitle})` : ""}`).join("\n") || "aucune"}\n\n` +
         `Statuts possibles pour un PNJ : ${STATUTS.pnj.join(", ")}. Pour un lieu : ${STATUTS.lieu.join(", ")}.`;
       const { data, error } = await sb.functions.invoke("generer-fiche", {
-        body: { mode: "pnj", description, campaign_id: c.id, contexte },
+        body: { mode: "pnj", description, campaign_id: c.id, contexte, consignes: S.CONSIGNES_IA_PNJ },
       });
       bouton.textContent = ancien;
       let rep = data;

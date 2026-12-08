@@ -177,10 +177,10 @@ export async function pageCampagne(id) {
       <details class="archives"><summary>Archives (${fiches.filter((f) => f.status === "archive").length})</summary>
         ${listePersonnages(fiches.filter((f) => f.status === "archive"), pseudo, moi.id)}
       </details>` : ""}
-    ${limiteAtteinte && SYSTEMES[c.system_id] ? `
+    ${limiteAtteinte && SYSTEMES[c.system_id]?.nouvelleFiche ? `
       <p class="discret limite-atteinte">Tu as déjà ${actives(moi.id) > 1 ? `${actives(moi.id)} personnages actifs` : "ton personnage"} dans cette campagne
         (${texteLimite(limite)}). Pour en créer un autre, archive un personnage (mort, folie…) ou demande au meneur.</p>` : ""}
-    ${(monRole || moi.is_admin) && SYSTEMES[c.system_id] && !limiteAtteinte ? `
+    ${(monRole || moi.is_admin) && SYSTEMES[c.system_id]?.nouvelleFiche && !limiteAtteinte ? `
       <form id="f-perso" class="en-ligne">
         <input name="nom" maxlength="100" required placeholder="Nom du nouveau personnage" aria-label="Nom du personnage">
         ${peutGererJoueurs ? `
@@ -205,7 +205,7 @@ export async function pageCampagne(id) {
           return `<span>${esc(j.profiles?.username || "?")} : ${n}${limite !== null ? ` / ${limite}` : ""}${limite !== null && n >= limite ? ` <span class="complet">· complet</span>` : ""}</span>`;
         }).join("")}</p>` : ""}
       </div>` : ""}
-    ${moi.is_admin && SYSTEMES[c.system_id]?.contexteIA ? `
+    ${moi.is_admin && SYSTEMES[c.system_id]?.contexteIA && SYSTEMES[c.system_id].CONSIGNES_IA ? `
       <p><button type="button" class="secondaire" id="creer-ia">✨ Créer un personnage avec l'IA</button></p>` : ""}
     <p class="message" id="msg" hidden></p>
 

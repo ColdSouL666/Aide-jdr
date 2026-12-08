@@ -7,10 +7,6 @@
 import { sb } from "./supabase.js";
 import { esc, message, traduireErreur, confirmerEnDeuxTemps } from "./ui.js";
 
-export const CHAMPS_ARME = [
-  ["competence", "Compétence"], ["degats", "Dégâts"], ["portee", "Portée"],
-  ["attaques", "Att./round"], ["munitions", "Munitions"], ["panne", "Panne"],
-];
 const CAT_LIBRES = "Objets libres";
 
 export async function chargerInventaire(characterId) {
@@ -169,7 +165,8 @@ export function rafraichirPanneau() { panneau?.afficherResultats(); }
 
 /**
  * Ouvre le panneau d'ajout.
- * options : { catalogue, getItems, characterId, estMeneur, recharger, texte, categorie }
+ * options : { catalogue, getItems, characterId, estMeneur, recharger, texte, categorie,
+ *             champsArme, etiquettesArmes } (les deux derniers : catalogueDuSysteme)
  */
 export function ouvrirPanneau(options) {
   fermerPanneau();
@@ -177,7 +174,8 @@ export function ouvrirPanneau(options) {
   const categories = [...new Set(catalogue.map((o) => o.category))];
   const periodes = [...new Set(catalogue.map((o) => o.period).filter(Boolean))];
   const etatP = { texte: options.texte || "", categorie: options.categorie || "", periode: "", libreOuvert: false };
-  const modeArmes = etatP.categorie === "Armes";
+  const champsArme = options.champsArme || [];
+  const modeArmes = (options.etiquettesArmes || []).includes(etatP.categorie);
 
   const el = document.createElement("div");
   el.className = "panneau-fond";
@@ -217,7 +215,7 @@ export function ouvrirPanneau(options) {
     const res = rechercher(catalogue, etatP.texte, etatP);
     $("#p-resultats").innerHTML = res.length ? res.map((o) => {
       const n = dejaPossede(o.id);
-      const st = CHAMPS_ARME.filter(([k]) => o.stats?.[k]).map(([k, t]) => `${t} ${esc(o.stats[k])}`).join(" · ");
+      const st = champsArme.filter(([k]) => o.stats?.[k]).map(([k, t]) => `${t} ${esc(o.stats[k])}`).join(" · ");
       return `
       <li class="resultat">
         <div class="resultat-texte">
@@ -250,10 +248,10 @@ export function ouvrirPanneau(options) {
       <label>Nom <input name="nom" maxlength="100" required value="${esc(nom)}"></label>
       <label>Description <small>(facultatif)</small> <textarea name="description" rows="2"></textarea></label>
       <label>Quantité <input name="qte" type="number" min="1" max="9999" value="1" inputmode="numeric" class="champ-qte"></label>
-      <details ${modeArmes ? "open" : ""}><summary>${modeArmes ? "Caractéristiques de l'arme" : "C'est une arme ?"}</summary>
-        <div class="grille-champs">${CHAMPS_ARME.map(([k, t]) =>
+      ${champsArme.length ? `<details ${modeArmes ? "open" : ""}><summary>${modeArmes ? "Caractéristiques de l'arme" : "C'est une arme ?"}</summary>
+        <div class="grille-champs">${champsArme.map(([k, t]) =>
           `<label class="champ-fiche">${t}<input name="arme_${k}"></label>`).join("")}</div>
-      </details>
+      </details>` : ""}
       ${estMeneur ? "" : `<p class="aide">Il apparaîtra grisé jusqu'à ce que le meneur le valide.</p>`}
       <div class="en-ligne">
         <button type="submit" class="principal">Ajouter</button>
@@ -289,7 +287,7 @@ export function ouvrirPanneau(options) {
       e.preventDefault();
       const f = e.target;
       const stats = {};
-      CHAMPS_ARME.forEach(([k]) => { const v = f["arme_" + k].value.trim(); if (v) stats[k] = v; });
+      champsArme.forEach(([k]) => { const v = f["arme_" + k].value.trim(); if (v) stats[k] = v; });
       const nom = f.nom.value.trim();
       etatP.libreOuvert = false;
       agir(sb.from("character_items").insert({
