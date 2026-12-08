@@ -39,6 +39,21 @@ async function chargerProfil() {
   etat.profil = data;
 }
 
+// Téléphone : le menu du site est rangé derrière le bouton « ☰ Menu ».
+function ouvrirMenu(ouvert) {
+  document.body.classList.toggle("menu-ouvert", ouvert);
+  document.getElementById("bouton-menu").setAttribute("aria-expanded", String(ouvert));
+}
+document.getElementById("bouton-menu").addEventListener("click", (e) => {
+  e.stopPropagation();
+  ouvrirMenu(!document.body.classList.contains("menu-ouvert"));
+});
+document.addEventListener("click", (e) => {
+  if (document.body.classList.contains("menu-ouvert") && !e.target.closest(".menu")) ouvrirMenu(false);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") ouvrirMenu(false); });
+window.addEventListener("hashchange", () => ouvrirMenu(false));
+
 function majEntete() {
   const connecte = !!(etat.session && etat.profil && etat.profil.is_active);
   document.getElementById("entete").hidden = !connecte;

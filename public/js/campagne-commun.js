@@ -53,18 +53,30 @@ document.addEventListener("click", (e) => {
   });
 });
 
+// Téléphone : la barre d'onglets défile de côté, donc le menu des fiches
+// s'ouvre en pleine largeur juste sous la barre (sinon il serait coupé).
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d.matches?.("details.onglet-fiches") || !d.open) return;
+  const nav = d.closest(".onglets-campagne");
+  const menu = d.querySelector(".menu-fiches");
+  if (!nav || !menu) return;
+  menu.style.top = window.matchMedia("(max-width: 760px)").matches
+    ? `${Math.round(nav.getBoundingClientRect().bottom)}px` : "";
+}, true);
+
 function ongletFiches(c, actif, ficheCourante) {
   if (fichesOnglet.campagneId !== c.id || !fichesOnglet.liste.length) return "";
   const liste = fichesOnglet.liste;
   const moi = etat.profil.id;
   const estActif = actif === "fiche";
   if (!fichesOnglet.gere && liste.length === 1) {
-    return `<a href="#/fiche/${esc(liste[0].id)}" class="onglet-ma-fiche ${estActif ? "actif" : ""}" ${estActif ? 'aria-current="page"' : ""}>🗂 Ma fiche</a>`;
+    return `<a href="#/fiche/${esc(liste[0].id)}" class="onglet-ma-fiche ${estActif ? "actif" : ""}" ${estActif ? 'aria-current="page"' : ""}><span class="ico">🗂 </span>Ma fiche</a>`;
   }
   const titre = fichesOnglet.gere ? "Fiches" : "Mes fiches";
   const qui = (f) => !fichesOnglet.gere ? "" : ` <small>— ${f.owner_id === moi ? "à toi" : f.owner_id ? esc(f.proprietaire?.username || "?") : "non attribuée"}</small>`;
   return `<details class="onglet-fiches ${estActif ? "actif" : ""}">
-      <summary>🗂 ${titre} <span class="fleche">▾</span></summary>
+      <summary><span class="ico">🗂 </span>${titre} <span class="fleche">▾</span></summary>
       <div class="menu-fiches">${liste.map((f) =>
         `<a href="#/fiche/${esc(f.id)}" ${f.id === ficheCourante ? 'class="courante" aria-current="page"' : ""}>${esc(f.name)}${qui(f)}</a>`).join("")}</div>
     </details>`;
@@ -79,15 +91,15 @@ export function ongletsCampagne(c, actif, gere = false, ficheCourante = null) {
   return `
   <div class="tete-campagne">
     <p class="fil"><a href="#/">← Mes campagnes</a></p>
-    <h1>${esc(c.name)}</h1>
+    <h1><a href="#/" class="retour-campagnes" aria-label="Retour à Mes campagnes" title="Mes campagnes">‹</a><span class="titre-campagne">${esc(c.name)}</span></h1>
     <nav class="onglets-campagne" aria-label="Sections de la campagne">
       ${o("campagne", `#/campagne/${esc(c.id)}`, "Campagne")}
       ${o("journal", `#/campagne/${esc(c.id)}/journal`, "Journal")}
       ${o("pnj", `#/campagne/${esc(c.id)}/pnj`, "PNJ &amp; lieux")}
       ${o("regles", `#/campagne/${esc(c.id)}/regles`, "Règles")}
-      ${o("des", `#/campagne/${esc(c.id)}/des`, "🎲 Dés")}
+      ${o("des", `#/campagne/${esc(c.id)}/des`, `<span class="ico">🎲 </span>Dés`)}
       ${ongletFiches(c, actif, ficheCourante)}
-      ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, "🛡 Écran") : ""}
+      ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, `<span class="ico">🛡 </span>Écran`) : ""}
     </nav>
   </div>`;
 }
