@@ -25,7 +25,7 @@ Site privé pour gérer des campagnes de jeu de rôle entre amis (fiches de pers
 | `public/js/pages-pnj.js` | PNJ et lieux (visibilité, notes secrètes du meneur) |
 | `public/js/pages-regles.js` | Fiches de règles par système (modifiables par l'admin) |
 | `public/js/mise-en-forme.js` | Mise en forme simple et sûre du texte des règles |
-| `public/js/systemes/` | Un module par système de jeu (`cthulhu7.js` et son `cthulhu7-profil-pnj.js`, `mothership.js`) + la liste `index.js`, qui dit tout ce qu'un module peut fournir |
+| `public/js/systemes/` | Un module par système de jeu (`cthulhu7.js` et son `cthulhu7-profil-pnj.js`, `mothership.js` et son `mothership-profil-pnj.js`) + la liste `index.js`, qui dit tout ce qu'un module peut fournir |
 | `public/js/ia.js` | Création de personnage par IA (admin) : demande, aperçu vérifié, enregistrement |
 | `supabase/functions/generer-fiche/` | Fonction serveur qui appelle l'IA (Groq gratuit via `GROQ_API_KEY`, sinon Mistral via `MISTRAL_API_KEY`). Les consignes viennent du module du système |
 | `public/js/memos.js` | Mémos de règles (panneau) et rappels automatiques sur la fiche |

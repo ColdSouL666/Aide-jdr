@@ -177,3 +177,21 @@ Pas de script SQL. La fonction serveur `generer-fiche` est à redéployer.
 - `generer-fiche` reçoit les consignes dans la demande (`consignes`, 8 000 caractères au plus)
   et ne connaît plus aucun système.
 
+
+## V13 (en place) – Fiche et PNJ Mothership
+
+Règles suivies : « Mothership Instruction Manual » (2018). Script : `supabase/11_mothership_fiche.sql`
+(aucune table nouvelle).
+
+- Fiche Mothership dans `characters.data` : `identite` (classe, niveau, rang, pronoms, bibelot, écusson),
+  `stats` (FOR, VIT, INT, COM), `sauvegardes` (SAN, PEU, COR, ARM), `etat` (`sante`, `santeMax` vide =
+  2 × Force, `stress`, `resolution`, `panique`), `competences` (`id`, `niveau` forme / expert / maitre,
+  `carac`, `nom` facultatif), `armes`, `conditions`, `equipement`, `credits`, `xp`, `notes`.
+- `adjust_character_state` accepte aussi `sante`, `stress`, `resolution` ; `set_character_flag` accepte
+  `panique` (écran du meneur).
+- PNJ : même table `campaign_card_profiles`. `source` au format de
+  `public/js/systemes/mothership-profil-pnj.js` (Combat, Instinct, Coups, Loyauté, Santé facultative,
+  attaques) ; `tracking` : un élément par exemplaire, `pv`/`max` = Coups restants (ou Santé).
+- Jets : d% du livre = `1d100 - 1` (0 à 99), réussi si ≤ valeur, double = critique (00 toujours réussi,
+  99 toujours raté), avantage `2d100kl1 - 1`, désavantage `2d100kh1 - 1`, panique `2d10 ≥ Stress + 1`
+  puis effet `2d10 + Stress − Résolution`.
