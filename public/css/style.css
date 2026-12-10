@@ -1465,31 +1465,64 @@ body:has(.barre-enregistrer) .jet-flottant-fiche { bottom: 140px; }
   body:has(.barre-enregistrer) .jet-flottant-fiche { bottom: 128px; }
 }
 
-/* Haut de fiche : champs de même hauteur partout (identité, caractéristiques,
-   sauvegardes, état) et pas de retour à la ligne à cause des « ? » */
+/* Haut de fiche : boîtes et champs de même taille partout (identité,
+   caractéristiques, sauvegardes, état), libellé en haut et valeur dessous,
+   sans retour à la ligne à cause des « ? » */
 .fiche-haut { --champ-h: 2.4rem; }
 @media (min-width: 1101px) {
-  .fiche-haut { grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+  /* Colonnes calculées pour que les boîtes des caractéristiques (3 par ligne)
+     aient la largeur de celles de l'état (2 par ligne) */
+  .fiche-haut { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+  .fiche-mothership .fiche-haut { grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .fiche-haut .bloc-etat .jauges { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .fiche-haut .champ-fiche { white-space: nowrap; }
 .fiche-haut input:not([type=checkbox]), .fiche-haut select {
   height: var(--champ-h); padding-top: 0; padding-bottom: 0; box-sizing: border-box; line-height: 1;
 }
-.fiche-haut .carac, .fiche-haut .jauge { padding: 6px 8px; min-width: 0; min-height: calc(var(--champ-h) + 14px); }
 .fiche-haut .jauges, .fiche-haut .caracs { gap: 8px; }
-.fiche-haut .jauge { justify-content: space-between; }
-.fiche-haut .jauge-nom { white-space: nowrap; font-size: .92rem; line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fiche-haut .carac, .fiche-haut .jauge {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1.5rem var(--champ-h);
+  align-items: center; gap: 4px; padding: 6px 8px; min-width: 0;
+}
+.fiche-haut .carac { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nom nom" "val div"; }
+.fiche-haut .carac .carac-nom { grid-area: nom; }
+.fiche-haut .carac input { grid-area: val; min-width: 0; width: 100%; font-size: 1.1rem; padding-left: 2px; padding-right: 2px; }
+.fiche-haut .carac .carac-div { grid-area: div; }
+.fiche-haut .carac-nom, .fiche-haut .jauge-nom {
+  justify-self: start; max-width: 100%; white-space: nowrap; font-size: .95rem; line-height: 1.35;
+  letter-spacing: 0; font-weight: normal; text-transform: none;
+}
+.fiche-haut .jauge-nom { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .fiche-haut .jauge-nom .memo-btn { margin-left: 0; flex: none; width: 1.3em; height: 1.3em; font-size: .7rem; }
-.fiche-haut .jauge-valeurs { gap: 6px; flex-wrap: nowrap; }
-.fiche-haut .jauge-valeurs input { width: 3.6em; min-width: 0; font-size: 1.1rem; padding-left: 2px; padding-right: 2px; }
-.fiche-haut .jauge-max { font-size: 1.05rem; }
-.fiche-haut .carac input { font-size: 1.1rem; }
-.fiche-mothership .carac-ms { grid-template-columns: minmax(0, 1fr) 3.4em; }
-.fiche-mothership .carac-ms .carac-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fiche-mothership .jauge-valeurs input, .fiche-mothership .jauge-valeurs input.max-ms { width: 3.4em; font-size: 1.1rem; }
-.fiche-mothership .jauge-max { font-size: 1.05rem; }
-@media (max-width: 600px) {
-  .fiche-mothership .carac-ms .carac-nom { font-size: .8rem; }
+.fiche-haut .jauge-valeurs { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.fiche-haut .jauge-valeurs input { width: 4.2em; min-width: 0; font-size: 1.1rem; padding-left: 2px; padding-right: 2px; }
+.fiche-haut .jauge-max { font-size: 1.05rem; display: inline-flex; align-items: center; gap: 4px; }
+/* Mothership : pas de seuils à côté de la valeur, mêmes cases que l'état */
+.fiche-mothership .fiche-haut .carac-ms { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nom" "val"; }
+.fiche-mothership .fiche-haut .carac-ms input { width: 4.2em; justify-self: start; }
+.fiche-mothership .fiche-haut .carac-ms .carac-nom { font-size: .95rem; line-height: 1.35; white-space: nowrap; }
+.fiche-mothership .jauge-valeurs input, .fiche-mothership .jauge-valeurs input.max-ms { width: 4.2em; font-size: 1.1rem; }
+.fiche-mothership .jauge-max.petit-texte { font-size: 1.05rem; }
+/* Libellés cliquables lisibles : soulignement discret, jamais rognés */
+.fiche-mothership .fiche-haut button.carac-info { padding-bottom: 1px; overflow: visible; border-bottom-color: rgba(127, 127, 135, .55); color: inherit; }
+
+/* Onglet « Fiches » / « Ma fiche » en menu : même style que les autres onglets */
+body[data-theme^="mothership"] .onglet-fiches summary { border-radius: 999px; border: 1px solid transparent; padding: 7px 16px; }
+body[data-theme="mothership-labo"] .onglet-fiches summary { color: #4a4a4f; font-family: "Nunito", sans-serif; font-weight: 700; }
+body[data-theme="mothership-labo"] .onglet-fiches summary:hover { background: #f0f0f2; }
+body[data-theme="mothership-labo"] .onglet-fiches.actif summary { background: #0b0b0c; color: #fff; border-color: #0b0b0c; }
+body[data-theme="mothership-station"] .onglet-fiches summary { color: #9a9aa0; font-family: var(--police-titre); font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; background: #0d0d0f; border-color: #222226; }
+body[data-theme="mothership-station"] .onglet-fiches summary:hover { color: #fff; border-color: #3a3a40; }
+body[data-theme="mothership-station"] .onglet-fiches.actif summary { color: #fff; background: #1a1a1e; border-color: var(--accent); box-shadow: 0 0 12px rgba(255, 43, 43, .35); }
+body[data-theme^="mothership"] .onglets-campagne .menu-fiches a { border-radius: 0; border: 0; padding: 7px 14px; background: none; box-shadow: none; text-transform: none; letter-spacing: 0; font-size: .95rem; }
+body[data-theme="mothership-labo"] .onglets-campagne .menu-fiches a { color: #0b0b0c; }
+body[data-theme="mothership-station"] .onglets-campagne .menu-fiches a { color: #f2f2f2; }
+body[data-theme^="mothership"] .onglets-campagne .menu-fiches a:hover, body[data-theme^="mothership"] .onglets-campagne .menu-fiches a.courante { background: rgba(127, 127, 135, .15); }
+@media (max-width: 760px) {
+  body[data-theme^="mothership"] .onglet-fiches summary { padding: 8px 12px; }
 }
 
 /* PNJ / Lieux : sélecteur en deux boutons accolés */
