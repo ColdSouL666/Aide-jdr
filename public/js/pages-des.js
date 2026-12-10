@@ -171,11 +171,11 @@ export async function pageDes(campagneId, ficheDemandee) {
     bloc.innerHTML = `
       <h2>Depuis ma fiche <small>— ${esc(perso.name)}</small></h2>
       <div class="depuis-fiche">${favoris.map((j) =>
-        `<button type="button" data-jet-fiche="${esc(j.cle)}">${esc(j.nom)} <b>${j.seuil != null ? `${j.seuil} %` : esc(j.expr)}</b></button>`).join("")}</div>
+        `<button type="button" data-jet-fiche="${esc(j.cle)}">${esc(j.nom)} <b>${j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : esc(j.expr)}</b></button>`).join("")}</div>
       <div class="autre-jet-fiche">
         <select id="autre-jet" aria-label="Autre jet de la fiche"><option value="">Autre jet de la fiche…</option>
           ${categories.map((cat) => `<optgroup label="${esc(cat)}">${tous.filter((j) => j.categorie === cat).map((j) =>
-            `<option value="${esc(j.cle)}">${esc(j.nom)} — ${j.seuil != null ? `${j.seuil} %` : esc(j.expr)}</option>`).join("")}</optgroup>`).join("")}
+            `<option value="${esc(j.cle)}">${esc(j.nom)} — ${j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : esc(j.expr)}</option>`).join("")}</optgroup>`).join("")}
         </select>
         <button type="button" class="secondaire petit" id="lancer-autre">Lancer</button>
       </div>`;
@@ -595,7 +595,7 @@ export async function pageDes(campagneId, ficheDemandee) {
       const cle = b.dataset.jetFiche || $("autre-jet").value;
       const j = $("bloc-fiche")._jets?.find((x) => x.cle === cle);
       if (!j) return;
-      if (appliquerExpression(j.expr, { raison: j.nom, mode: j.seuil != null ? "le" : "", seuil: j.seuil ?? "" })) lancer();
+      if (appliquerExpression(j.expr, { raison: j.nom, mode: j.seuil != null ? (j.mode || "le") : "", seuil: j.seuil ?? "" })) lancer();
     }
   });
 

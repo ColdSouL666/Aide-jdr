@@ -1419,3 +1419,43 @@ body[data-theme="mothership-station"] .retour-campagnes:hover { border-color: va
 body[data-theme="mothership-labo"] .nom-systeme { color: #fff; border-color: #3a3a3f; font-weight: 700; }
 body[data-theme="mothership-labo"] .bascule-ambiance { color: #fff; border-color: #3a3a3f; }
 body[data-theme="mothership-labo"] .retour-campagnes { background: #fff; border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); color: #0b0b0c; }
+
+/* =====================================================================
+   V13 — Fiche Mothership (module systemes/mothership.js)
+   ===================================================================== */
+.fiche-mothership .caracs-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fiche-mothership .sauvegardes-ms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fiche-mothership .carac-ms { grid-template-columns: minmax(0, 1fr) 3.6em; }
+.fiche-mothership .carac-ms .carac-nom { font-size: .85rem; text-align: left; white-space: normal; line-height: 1.15; }
+.fiche-mothership .sauvegardes-ms .carac-ms { grid-template-columns: minmax(0, 1fr); text-align: center; }
+.fiche-mothership .sauvegardes-ms .carac-ms .carac-nom { text-align: center; }
+.fiche-mothership h2.sous-bloc { font-size: 1.05rem; margin-top: 14px; }
+.fiche-mothership .jauge-valeurs input.max-ms { width: 3.6em; font-size: 1rem; }
+.fiche-mothership .jauge-max.petit-texte { font-size: .85rem; display: inline-flex; align-items: center; gap: 4px; }
+.fiche-mothership .bouton-panique { margin: 10px 0 6px; width: 100%; }
+.fiche-mothership .bloc-etat .champ-fiche { margin-top: 8px; }
+.competences-ms .competence-ms { grid-template-columns: 1.8em minmax(0, 1fr) auto 2.6em auto; }
+.badge-niveau { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%;
+  font-size: .75rem; font-weight: 700; border: 1px solid var(--trait); }
+.niveau-expert .badge-niveau { background: var(--accent); color: #fff; border-color: var(--accent); }
+.niveau-maitre .badge-niveau { background: var(--encre); color: var(--papier, #fff); border-color: var(--encre); }
+.competence-ms .carac-comp { width: auto; padding: 2px 6px; font-size: .85rem; }
+.competence-ms .total-comp { text-align: center; font-family: var(--police-titre); font-size: 1.1rem; }
+.ajout-competence-ms select, .ajout-competence-ms input { width: auto; flex: 1 1 200px; }
+@media (max-width: 760px) {
+  .fiche-mothership .sauvegardes-ms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .competences-ms .competence-ms { grid-template-columns: 1.8em minmax(0, 1fr) auto 2.6em auto; }
+}
+.fiche-mothership .jauge { padding: 6px 8px; min-width: 0; }
+.fiche-mothership .jauge-valeurs { gap: 4px; flex-wrap: wrap; }
+.fiche-mothership .jauge-valeurs input { width: 3.4em; font-size: 1.05rem; padding: 4px 2px; }
+.fiche-mothership .jauge-valeurs input.max-ms { width: 3em; }
+.fiche-mothership .jauge-max { display: inline-flex; align-items: center; gap: 4px; font-size: 1rem; }
+/* Créatures Mothership : Santé et Blessures sur une jauge, boutons dessous */
+.jauge-pnj.jauge-ms { grid-template-columns: minmax(0, 1fr); }
+.jauge-ms .j-tete { flex-wrap: wrap; }
+.jauge-ms .j-val { font-size: .95rem; }
+.jauge-ms .j-val b { font-size: 1.15rem; }
+.jauge-ms .j-boutons { flex-wrap: wrap; }
+.grille-ecran .jauge-ecran:has([data-valeur="blessures"]),
+.grille-ecran .carte-ecran:has([data-valeur="blessures"]) .jauge-ecran { grid-template-columns: 6em auto 1fr; }

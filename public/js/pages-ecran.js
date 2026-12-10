@@ -58,7 +58,7 @@ export async function pageEcran(campagneId) {
       ${rap.length ? `<div class="rappels">${rap.map((x) => `
         <div class="rappel"><span class="rappel-texte">⚠ ${esc(x.texte)}</span>
           <span class="rappel-actions">
-            <button type="button" class="petit secondaire" data-voir-memo="${esc(x.cle)}">Voir la règle</button>
+            ${x.memo ? `<button type="button" class="petit secondaire" data-voir-memo="${esc(x.cle)}">Voir la règle</button>` : ""}
             <button type="button" class="petit secondaire" data-fermer-rappel="${esc(x.cle)}" aria-label="Fermer ce rappel">✕</button>
           </span></div>`).join("")}</div>` : ""}
       <p class="message" data-msg hidden></p>

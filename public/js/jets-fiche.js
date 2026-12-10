@@ -106,9 +106,10 @@ export function installerJetsFiche(o) {
       const mode = jet.mode || "le";
       const r = await lancer(jet.expr, titre, jet.seuil, mode);
       if (r.erreur) return ouvrirFlottant(`${perso} — ${titre}`, "", `<p class="message erreur">${esc(r.erreur)}</p>`);
-      const niveau = systeme?.niveauReussite?.(r.data.total, jet.seuil);
+      const niveau = systeme?.niveauReussite?.(r.data.total, jet.seuil, mode);
+      const siEchec = jet.apresEchec && r.data.success === false ? `<p class="niveau">${esc(jet.apresEchec)}</p>` : "";
       ouvrirFlottant(`${perso} — ${titre}`, `${jet.expr.toUpperCase()}, réussite si ${signeSeuil(mode)} ${jet.seuil}`,
-        ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : <strong>${niveau}</strong></p>` : "") +
+        ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : <strong>${niveau}</strong></p>` : "") + siEchec +
         (jet.degats ? `<button type="button" class="${r.data.success ? "principal" : "secondaire"} petit" data-degats>
           💥 Lancer les dégâts : ${esc(jet.degats.toUpperCase())}</button><div class="ligne-suite"></div>` : ""));
     } finally {
@@ -151,8 +152,8 @@ export function installerJetsFiche(o) {
       ${quoi ? `<p>${esc(quoi)}</p>` : ""}${sert ? `<p class="sert">${esc(sert)}</p>` : ""}
       ${systeme?.AIDE_PALIERS ? `<p class="sert">${systeme.AIDE_PALIERS}</p>` : ""}
       ${peutLancer && paliers.length ? `<div class="seuils">${paliers.map((p) =>
-        `<button type="button" data-seuil="${p.seuil}" data-nomjet="${esc(nom + p.suffixe)}">${p.libelle}<b>${p.seuil}</b></button>`).join("")}</div>` : ""}`;
-    paliersOuverts = { expr: jet.expr, mode: jet.mode };
+        `<button type="button" data-seuil="${p.seuil}" data-nomjet="${esc(nom + p.suffixe)}"${p.expr ? ` data-expr="${esc(p.expr)}"` : ""}>${p.libelle}<b>${p.seuil}</b></button>`).join("")}</div>` : ""}`;
+    paliersOuverts = { expr: jet?.expr, mode: jet?.mode, apresEchec: jet?.apresEchec };
     document.body.appendChild(b);
     const r = cible.getBoundingClientRect();
     const gauche = Math.min(Math.max(8, r.left + scrollX + r.width / 2 - 30), scrollX + document.documentElement.clientWidth - b.offsetWidth - 8);
@@ -350,7 +351,8 @@ export function installerJetsFiche(o) {
     }
     if (cible.dataset.seuil && cible.closest(".bulle-carac")) {
       fermerBulle();
-      return jetFiche({ nom: cible.dataset.nomjet, ...paliersOuverts, seuil: +cible.dataset.seuil });
+      return jetFiche({ nom: cible.dataset.nomjet, ...paliersOuverts, seuil: +cible.dataset.seuil,
+        ...(cible.dataset.expr ? { expr: cible.dataset.expr } : {}) });
     }
     if (cible.hasAttribute("data-fermer-jet")) { flottant.hidden = true; return; }
     if (cible.hasAttribute("data-relancer")) return jetFiche(dernierJet);

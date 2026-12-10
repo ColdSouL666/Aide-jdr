@@ -177,3 +177,20 @@ Pas de script SQL. La fonction serveur `generer-fiche` est à redéployer.
 - `generer-fiche` reçoit les consignes dans la demande (`consignes`, 8 000 caractères au plus)
   et ne connaît plus aucun système.
 
+
+## V13 (en place) – Fiche et créatures Mothership
+
+Script : `supabase/11_mothership_fiche.sql` (aucune table nouvelle).
+
+- Fiche Mothership dans `characters.data` : `identite` (classe, poste, pronoms, bibelot, écusson),
+  `stats` (FOR, VIT, INT, COM), `sauvegardes` (SAN, PEU, COR), `etat` (`sante`, `santeMax`, `blessures`,
+  `blessuresMax`, `stress`, `stressMin`, `armure`, `panique`), `competences` (`id`, `niveau` forme / expert /
+  maitre, `carac`, `nom` pour une compétence ajoutée à la main), `armes`, `trauma`, `conditions`,
+  `equipement`, `credits`, `notes`.
+- `adjust_character_state` accepte aussi `sante`, `blessures`, `stress`, `armure` ; `set_character_flag`
+  accepte `panique` (écran du meneur).
+- Profils de créatures : même table `campaign_card_profiles`. `source` au format de
+  `public/js/systemes/mothership-profil-pnj.js` (Combat, Instinct, Loyauté, Santé, Blessures, Armure,
+  attaques) ; `tracking` : un élément par exemplaire, `pv`/`max` = Santé, `pm`/`maxPm` = Blessures.
+- Jets : 1D100 ≤ valeur (mêmes chances que le 0–99 du livre), double = critique, avantage `2d100kl1`,
+  désavantage `2d100kh1`, panique `1d20 ≥ Stress + 1`.
