@@ -71,12 +71,12 @@ function ongletFiches(c, actif, ficheCourante) {
   const moi = etat.profil.id;
   const estActif = actif === "fiche";
   if (!fichesOnglet.gere && liste.length === 1) {
-    return `<a href="#/fiche/${esc(liste[0].id)}" class="onglet-ma-fiche ${estActif ? "actif" : ""}" ${estActif ? 'aria-current="page"' : ""}><span class="ico">🗂 </span>Ma fiche</a>`;
+    return `<a href="#/fiche/${esc(liste[0].id)}" class="onglet-ma-fiche ${estActif ? "actif" : ""}" ${estActif ? 'aria-current="page"' : ""}>Ma fiche</a>`;
   }
   const titre = fichesOnglet.gere ? "Fiches" : "Mes fiches";
   const qui = (f) => !fichesOnglet.gere ? "" : ` <small>— ${f.owner_id === moi ? "à toi" : f.owner_id ? esc(f.proprietaire?.username || "?") : "non attribuée"}</small>`;
   return `<details class="onglet-fiches ${estActif ? "actif" : ""}">
-      <summary><span class="ico">🗂 </span>${titre} <span class="fleche">▾</span></summary>
+      <summary>${titre} <span class="fleche">▾</span></summary>
       <div class="menu-fiches">${liste.map((f) =>
         `<a href="#/fiche/${esc(f.id)}" ${f.id === ficheCourante ? 'class="courante" aria-current="page"' : ""}>${esc(f.name)}${qui(f)}</a>`).join("")}</div>
     </details>`;
@@ -96,9 +96,9 @@ export function ongletsCampagne(c, actif, gere = false, ficheCourante = null) {
       ${o("journal", `#/campagne/${esc(c.id)}/journal`, "Journal")}
       ${o("pnj", `#/campagne/${esc(c.id)}/pnj`, "PNJ &amp; lieux")}
       ${o("regles", `#/campagne/${esc(c.id)}/regles`, "Règles")}
-      ${o("des", `#/campagne/${esc(c.id)}/des`, `<span class="ico">🎲 </span>Dés`)}
+      ${o("des", `#/campagne/${esc(c.id)}/des`, "Dés")}
       ${ongletFiches(c, actif, ficheCourante)}
-      ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, `<span class="ico">🛡 </span>Écran`) : ""}
+      ${gere ? o("ecran", `#/campagne/${esc(c.id)}/ecran`, "Écran") : ""}
     </nav>
   </div>`;
 }

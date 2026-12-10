@@ -262,20 +262,9 @@ tr.inactif td { color: var(--encre-douce); }
 .zone-admin .formulaire { margin-top: 12px; }
 
 /* --- Fiche de personnage --------------------------------------------- */
-.dossier-fiche {
+.dossier-fiche {                             /* même cadre que les autres pages (classe carte) */
   position: relative;
-  background: var(--papier);
-  border: 1px solid var(--trait);
-  border-radius: 2px var(--rayon) var(--rayon) var(--rayon);
   padding: 28px 32px 32px;
-  margin-top: 18px;
-}
-.dossier-fiche::before {                     /* onglet du dossier */
-  content: "";
-  position: absolute; top: -18px; left: -1px;
-  width: 180px; height: 18px;
-  background: inherit; border: 1px solid #b89c6a; border-bottom: 0;
-  border-radius: 6px 10px 0 0;
 }
 .dossier-entete { border-bottom: 2px solid var(--encre); padding-bottom: 14px; margin-bottom: 18px; }
 .tampons { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -361,11 +350,13 @@ input[type=number]::-webkit-inner-spin-button { opacity: .4; }
   position: sticky; bottom: 0; z-index: 5;
   display: flex; justify-content: flex-end; align-items: center; gap: 14px;
   margin: 16px -16px 0; padding: 10px 16px;
-  background: rgba(47, 38, 28, .95); color: #f3e7c9;
+  background: var(--papier); color: var(--encre);
+  border: 1px solid var(--trait); border-radius: var(--rayon); box-shadow: 0 -4px 14px rgba(0, 0, 0, .12);
 }
-.barre-enregistrer .discret { color: #c9b48a; }
-.barre-enregistrer .attention { color: #ffd38a; }
-.barre-enregistrer .succes-texte { color: #b9e3b0; }
+body[data-theme="dossier"] .barre-enregistrer { background: rgba(47, 38, 28, .95); color: #f3e7c9; border-color: #1f1912; border-radius: 2px; }
+body[data-theme="dossier"] .barre-enregistrer .discret { color: #c9b48a; }
+body[data-theme="dossier"] .barre-enregistrer .attention { color: #ffd38a; }
+body[data-theme="dossier"] .barre-enregistrer .succes-texte { color: #b9e3b0; }
 
 .liste-persos .perso-lien { font-family: var(--police-titre); font-size: 1.1rem; }
 .perso-infos { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .9rem; }
@@ -1043,7 +1034,6 @@ body[data-theme="dossier"] .onglet-fiches.actif summary { color: var(--encre); b
 body[data-theme="dossier"] .onglets-campagne .menu-fiches a { color: var(--encre); }
 .onglets-campagne .menu-fiches a:hover, .onglets-campagne .menu-fiches a.courante { background: rgba(124, 37, 22, .08); }
 .menu-fiches small { color: var(--encre-douce); }
-.tete-campagne + .dossier-fiche { border-top-left-radius: 0; }
 
 /* --- V9 : limite de fiches par joueur ---------------------------------- */
 .limite-fiches { border: 1px solid var(--trait); background: rgba(255, 255, 255, .3); padding: 10px 12px; margin: 14px 0; }
@@ -1456,3 +1446,64 @@ body[data-theme="mothership-labo"] .retour-campagnes { background: #fff; border-
 .jauge-ms .j-boutons { flex-wrap: wrap; }
 .grille-ecran .jauge-ecran:has([data-valeur="resolution"]),
 .grille-ecran .carte-ecran:has([data-valeur="resolution"]) .jauge-ecran { grid-template-columns: 6em auto 1fr; }
+
+/* =====================================================================
+   V13.1 — Retouches d'interface
+   ===================================================================== */
+/* Barre « Enregistrer » aux couleurs du système ; le Lanceur passe au-dessus */
+body[data-theme^="mothership"] .barre-enregistrer { border-radius: 999px; margin: 16px 0 10px; bottom: 10px; padding: 8px 10px 8px 22px; }
+body[data-theme="mothership-labo"] .barre-enregistrer { background: rgba(255, 255, 255, .96); border: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 10px 30px rgba(0, 0, 0, .14); font-family: "Nunito", sans-serif; font-weight: 700; }
+body[data-theme="mothership-station"] .barre-enregistrer { background: rgba(16, 16, 18, .96); border-color: #2a2a2f; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
+body[data-theme^="mothership"] .barre-enregistrer .attention { color: var(--accent); }
+body[data-theme^="mothership"] .barre-enregistrer .succes-texte { color: #1f8a46; }
+body[data-theme="mothership-station"] .barre-enregistrer .succes-texte { color: #8fe0a8; }
+body:has(.barre-enregistrer) .bouton-lanceur { bottom: 84px; }
+body:has(.barre-enregistrer) .jet-flottant-fiche { bottom: 140px; }
+@media (max-width: 760px) {
+  body[data-theme^="mothership"] .barre-enregistrer { margin: 12px 0 8px; bottom: 8px; }
+  body:has(.barre-enregistrer) .bouton-lanceur { bottom: 76px; }
+  body:has(.barre-enregistrer) .jet-flottant-fiche { bottom: 128px; }
+}
+
+/* Haut de fiche : champs de même hauteur partout (identité, caractéristiques,
+   sauvegardes, état) et pas de retour à la ligne à cause des « ? » */
+.fiche-haut { --champ-h: 2.4rem; }
+@media (min-width: 1101px) {
+  .fiche-haut { grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+.fiche-haut .champ-fiche { white-space: nowrap; }
+.fiche-haut input:not([type=checkbox]), .fiche-haut select {
+  height: var(--champ-h); padding-top: 0; padding-bottom: 0; box-sizing: border-box; line-height: 1;
+}
+.fiche-haut .carac, .fiche-haut .jauge { padding: 6px 8px; min-width: 0; min-height: calc(var(--champ-h) + 14px); }
+.fiche-haut .jauges, .fiche-haut .caracs { gap: 8px; }
+.fiche-haut .jauge { justify-content: space-between; }
+.fiche-haut .jauge-nom { white-space: nowrap; font-size: .92rem; line-height: 1.2; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.fiche-haut .jauge-nom .memo-btn { margin-left: 0; flex: none; width: 1.3em; height: 1.3em; font-size: .7rem; }
+.fiche-haut .jauge-valeurs { gap: 6px; flex-wrap: nowrap; }
+.fiche-haut .jauge-valeurs input { width: 3.6em; min-width: 0; font-size: 1.1rem; padding-left: 2px; padding-right: 2px; }
+.fiche-haut .jauge-max { font-size: 1.05rem; }
+.fiche-haut .carac input { font-size: 1.1rem; }
+.fiche-mothership .carac-ms { grid-template-columns: minmax(0, 1fr) 3.4em; }
+.fiche-mothership .carac-ms .carac-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fiche-mothership .jauge-valeurs input, .fiche-mothership .jauge-valeurs input.max-ms { width: 3.4em; font-size: 1.1rem; }
+.fiche-mothership .jauge-max { font-size: 1.05rem; }
+@media (max-width: 600px) {
+  .fiche-mothership .carac-ms .carac-nom { font-size: .8rem; }
+}
+
+/* PNJ / Lieux : sélecteur en deux boutons accolés */
+.choix-segment { display: inline-flex; padding: 3px; gap: 3px; border: 1px solid var(--trait); border-radius: calc(var(--rayon) + 3px); background: rgba(0, 0, 0, .04); }
+.choix-segment a { padding: 6px 16px; border-radius: var(--rayon); text-decoration: none; color: var(--encre-douce); font-family: var(--police-titre); white-space: nowrap; }
+.choix-segment a:hover { color: var(--encre); background: rgba(0, 0, 0, .05); }
+.choix-segment a.actif { background: var(--encre); color: var(--papier); }
+body[data-theme="dossier"] .choix-segment { border-color: #b89c6a; background: rgba(120, 85, 35, .08); border-radius: 4px; }
+body[data-theme="dossier"] .choix-segment a { border-radius: 2px; }
+body[data-theme="dossier"] .choix-segment a.actif { background: #2f261c; color: #f3e7c9; }
+body[data-theme^="mothership"] .choix-segment, body[data-theme^="mothership"] .choix-segment a { border-radius: 999px; }
+body[data-theme="mothership-labo"] .choix-segment { background: #f0f0f2; border: 0; }
+body[data-theme="mothership-labo"] .choix-segment a { font-family: "Nunito", sans-serif; font-weight: 700; color: #4a4a4f; }
+body[data-theme="mothership-labo"] .choix-segment a.actif { background: #0b0b0c; color: #fff; }
+body[data-theme="mothership-station"] .choix-segment { background: #0d0d0f; border-color: #222226; }
+body[data-theme="mothership-station"] .choix-segment a { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: #9a9aa0; }
+body[data-theme="mothership-station"] .choix-segment a.actif { background: #1a1a1e; color: #fff; box-shadow: inset 0 0 0 1px var(--accent), 0 0 12px rgba(255, 43, 43, .35); }

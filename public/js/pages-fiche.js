@@ -135,7 +135,7 @@ export async function pageFiche(id) {
     const y = window.scrollY;
     render(`
     ${avecOnglets ? ongletsCampagne({ id: fiche.campaign_id, name: fiche.campaigns?.name || "Campagne" }, "fiche", peutGerer, id) : ""}
-    <article class="dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
+    <article class="carte dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
       <div id="rappels" class="rappels" aria-live="polite"></div>
       <div id="corps-fiche">${systeme?.afficher
