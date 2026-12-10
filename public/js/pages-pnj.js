@@ -198,9 +198,9 @@ export async function pagePnj(campagneId, type = "pnj", vue, action) {
   ${ongletsCampagne(c, "pnj", gere)}
   <section class="carte page-pnj">
     <div class="barre-pnj">
-      <nav class="onglets" aria-label="PNJ ou lieux">
-        <a href="#/campagne/${esc(c.id)}/pnj" class="${kind === "pnj" ? "actif" : ""}">PNJ (${nb.pnj})</a>
-        <a href="#/campagne/${esc(c.id)}/lieux" class="${kind === "lieu" ? "actif" : ""}">Lieux (${nb.lieu})</a>
+      <nav class="choix-segment" aria-label="PNJ ou lieux">
+        <a href="#/campagne/${esc(c.id)}/pnj" class="${kind === "pnj" ? "actif" : ""}" ${kind === "pnj" ? 'aria-current="page"' : ""}>PNJ (${nb.pnj})</a>
+        <a href="#/campagne/${esc(c.id)}/lieux" class="${kind === "lieu" ? "actif" : ""}" ${kind === "lieu" ? 'aria-current="page"' : ""}>Lieux (${nb.lieu})</a>
       </nav>
       <span class="filtres-pnj">
         <input type="search" id="recherche-pnj" placeholder="Rechercher…" aria-label="Rechercher">
