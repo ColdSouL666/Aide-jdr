@@ -107,14 +107,30 @@ export function installerJetsFiche(o) {
       const r = await lancer(jet.expr, titre, jet.seuil, mode);
       if (r.erreur) return ouvrirFlottant(`${perso} — ${titre}`, "", `<p class="message erreur">${esc(r.erreur)}</p>`);
       const niveau = systeme?.niveauReussite?.(r.data.total, jet.seuil, mode);
-      const siEchec = jet.apresEchec && r.data.success === false ? `<p class="niveau">${esc(jet.apresEchec)}</p>` : "";
-      ouvrirFlottant(`${perso} — ${titre}`, `${jet.expr.toUpperCase()}, réussite si ${signeSeuil(mode)} ${jet.seuil}`,
-        ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : <strong>${niveau}</strong></p>` : "") + siEchec +
+      const apres = r.data.success === false ? jet.apresEchec : r.data.success ? jet.apresReussite : "";
+      const siEchec = apres ? `<p class="niveau">${esc(apres)}</p>` : "";
+      // Jet qui suit (ex. effet de panique), proposé selon le résultat.
+      const suite = jet.suite && (jet.suite.quand !== "echec" || r.data.success === false)
+        ? `<button type="button" class="principal petit" data-suite-jet>${esc(jet.suite.libelle)} : ${esc(jet.suite.expr.toUpperCase())}</button><div class="ligne-suite"></div>` : "";
+      const ecriture = systeme?.libelleJet?.(jet.expr) || jet.expr.toUpperCase();
+      ouvrirFlottant(`${perso} — ${titre}`, `${ecriture}, réussite si ${signeSeuil(mode)} ${jet.seuil}`,
+        ligneJet("Jet", r.data) + (niveau ? `<p class="niveau">Niveau de réussite : <strong>${niveau}</strong></p>` : "") + siEchec + suite +
         (jet.degats ? `<button type="button" class="${r.data.success ? "principal" : "secondaire"} petit" data-degats>
           💥 Lancer les dégâts : ${esc(jet.degats.toUpperCase())}</button><div class="ligne-suite"></div>` : ""));
     } finally {
       enCours = false;
     }
+  }
+
+  async function jetSuite(b) {
+    if (enCours || !dernierJet?.suite) return;
+    enCours = true;
+    b.disabled = true;
+    const r = await lancer(dernierJet.suite.expr, dernierJet.suite.libelle.replace(/^\W+/, ""));
+    enCours = false;
+    const zone = flottant.querySelector(".ligne-suite");
+    if (zone) zone.innerHTML = r.erreur ? `<p class="message erreur">${esc(r.erreur)}</p>` : ligneJet("Effet", r.data);
+    b.disabled = false;
   }
 
   async function jetDegats(b) {
@@ -357,6 +373,7 @@ export function installerJetsFiche(o) {
     if (cible.hasAttribute("data-fermer-jet")) { flottant.hidden = true; return; }
     if (cible.hasAttribute("data-relancer")) return jetFiche(dernierJet);
     if (cible.hasAttribute("data-degats")) return jetDegats(cible);
+    if (cible.hasAttribute("data-suite-jet")) return jetSuite(cible);
     if (cible.hasAttribute("data-ouvrir-lanceur")) return ouvrirPanneau();
     if (cible.hasAttribute("data-fermer-panneau")) return fermerPanneau();
     if (cible.hasAttribute("data-lancer-panneau")) return lancerPanneau();

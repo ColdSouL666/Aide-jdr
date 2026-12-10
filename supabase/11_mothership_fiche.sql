@@ -5,7 +5,7 @@
 --
 --  Les fiches Mothership n'ont besoin d'aucune nouvelle table : elles sont
 --  rangées comme les autres dans characters.data. Ce script permet seulement
---  à l'écran du meneur de modifier la Santé, les Blessures, le Stress et
+--  à l'écran du meneur de modifier la Santé, le Stress et la Résolution
 --  l'Armure d'une fiche Mothership, et de cocher « En panique ».
 --  Les valeurs de L'Appel de Cthulhu restent modifiables comme avant.
 -- =====================================================================
@@ -15,8 +15,8 @@ returns json language plpgsql security invoker set search_path = '' as $$
 declare
   v_etat jsonb;
 begin
-  -- pv, pm, san, chance : L'Appel de Cthulhu ; sante, blessures, stress, armure : Mothership (V13).
-  if p_key not in ('pv', 'pm', 'san', 'chance', 'sante', 'blessures', 'stress', 'armure')
+  -- pv, pm, san, chance : L'Appel de Cthulhu ; sante, stress, resolution : Mothership (V13).
+  if p_key not in ('pv', 'pm', 'san', 'chance', 'sante', 'stress', 'resolution')
      or p_delta is null or abs(p_delta) > 999 then
     raise exception 'ACTION_IMPOSSIBLE: valeur non modifiable';
   end if;
