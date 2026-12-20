@@ -260,6 +260,10 @@ tr.inactif td { color: var(--encre-douce); }
 .zone-admin { margin-top: 28px; border-top: 1px dashed var(--trait); padding-top: 12px; }
 .zone-admin summary { cursor: pointer; color: var(--encre-douce); }
 .zone-admin .formulaire { margin-top: 12px; }
+.confirmer-suppression { margin-top: 12px; padding: 12px; border: 1px solid #a3241a; border-radius: 8px; }
+.confirmer-suppression p { margin: 0 0 10px; }
+.confirmer-suppression button { margin-right: 8px; }
+.suppression-campagne .message { margin-top: 10px; }
 
 /* --- Fiche de personnage --------------------------------------------- */
 .dossier-fiche {                             /* même cadre que les autres pages (classe carte) */
