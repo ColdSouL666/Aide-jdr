@@ -217,7 +217,16 @@ export async function pageCampagne(id) {
           <label>Description <textarea name="description" rows="4">${esc(c.description || "")}</textarea></label>
           <button type="submit" class="principal">Enregistrer</button>
         </form>
-        <button id="supprimer" class="danger-leger">Supprimer la campagne</button>
+        <div class="suppression-campagne">
+          <button type="button" id="supprimer" class="danger-leger">Supprimer la campagne</button>
+          <div id="confirmer-suppression" class="confirmer-suppression" hidden>
+            <p>Supprimer « ${esc(c.name)} » et tout ce qu'elle contient (fiches, journal, PNJ et lieux, jets de dés) ?
+              <strong>C'est définitif.</strong></p>
+            <button type="button" id="suppression-oui" class="danger">Oui, supprimer définitivement</button>
+            <button type="button" id="suppression-non" class="secondaire">Annuler</button>
+          </div>
+          <p class="message" id="msg-suppression" hidden></p>
+        </div>
       </details>` : ""}
   </section>`);
 
@@ -288,10 +297,29 @@ export async function pageCampagne(id) {
     }).eq("id", id));
   });
 
+  // Suppression : une vraie demande de confirmation (qui ne disparaît pas toute seule),
+  // et le résultat affiché juste à côté du bouton, pas en haut de la page.
   const boutonSuppr = document.getElementById("supprimer");
-  boutonSuppr?.addEventListener("click", () => confirmerEnDeuxTemps(boutonSuppr, async () => {
-    const { error } = await sb.from("campaigns").delete().eq("id", id);
-    if (error) return message(zone, traduireErreur(error));
+  const blocConfirmer = document.getElementById("confirmer-suppression");
+  const zoneSuppr = document.getElementById("msg-suppression");
+  const boutonOui = document.getElementById("suppression-oui");
+  boutonSuppr?.addEventListener("click", () => {
+    boutonSuppr.hidden = true;
+    blocConfirmer.hidden = false;
+    message(zoneSuppr, "");
+  });
+  document.getElementById("suppression-non")?.addEventListener("click", () => {
+    blocConfirmer.hidden = true;
+    boutonSuppr.hidden = false;
+  });
+  boutonOui?.addEventListener("click", async () => {
+    boutonOui.disabled = true;
+    message(zoneSuppr, "Suppression en cours…", "succes");
+    const { data, error } = await sb.from("campaigns").delete().eq("id", id).select("id");
+    boutonOui.disabled = false;
+    if (error) return message(zoneSuppr, traduireErreur(error));
+    // Sans erreur mais sans ligne supprimée : la base a refusé en silence (droits).
+    if (!data?.length) return message(zoneSuppr, "La campagne n'a pas été supprimée : seul l'admin peut le faire.");
     naviguer("/");
-  }));
+  });
 }
