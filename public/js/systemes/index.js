@@ -11,13 +11,17 @@
 //   création par l'IA ..... contexteIA, depuisIA, CONSIGNES_IA ; PNJ : CONSIGNES_IA_PNJ
 //   catalogue ............. CATALOGUE (étiquettes, périodes, champs d'arme)
 //   lanceur de dés ........ DES (jet proposé, préréglages)
+//   lecture d'un jet ...... niveauReussite (encart), niveauJet (historique, V14)
+//   demandes de jet ....... jetDemande, LIBELLE_DEMANDE, AIDE_DEMANDE (dés propres à chaque personnage, V14)
+//   tirages de création ... jet { tirage: true, remplir: [chemins] } (V14)
 //   vocabulaire ........... MOTS (comment on appelle les personnages joueurs)
 // Un système sans module (ou avec un module vide) garde tout le reste du site :
 // campagnes, journal, PNJ et lieux, règles, dés, catalogue.
 import * as cthulhu7 from "./cthulhu7.js";
 import * as mothership from "./mothership.js";
+import * as hexacrawl from "./hexacrawl.js";
 
-export const SYSTEMES = { cthulhu7, mothership };
+export const SYSTEMES = { cthulhu7, mothership, hexacrawl };
 
 // Vocabulaire du système, avec des mots neutres par défaut.
 export function motsDuSysteme(systemId) {

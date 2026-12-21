@@ -1544,3 +1544,48 @@ body[data-theme="mothership-labo"] .choix-segment a.actif { background: #0b0b0c;
 body[data-theme="mothership-station"] .choix-segment { background: #0d0d0f; border-color: #222226; }
 body[data-theme="mothership-station"] .choix-segment a { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: #9a9aa0; }
 body[data-theme="mothership-station"] .choix-segment a.actif { background: #1a1a1e; color: #fff; box-shadow: inset 0 0 0 1px var(--accent), 0 0 12px rgba(255, 43, 43, .35); }
+
+/* =====================================================================
+   V14 — Fiche HexaCrawl (module systemes/hexacrawl.js)
+   ===================================================================== */
+.fiche-hexacrawl .caracs-hx { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fiche-hexacrawl .carac-hx .rang-hx { grid-area: val; width: 100%; min-width: 0; text-align: center; font-size: 1.1rem; }
+.fiche-hexacrawl .carac-hx .carac-div { grid-area: div; }
+.des-rang { display: inline-flex; gap: 3px; align-items: center; }
+.des-rang i { width: .8em; height: .8em; border: 1.5px solid var(--encre); border-radius: 3px; position: relative; }
+.des-rang i::after { content: ""; position: absolute; inset: 0; margin: auto; width: .22em; height: .22em; border-radius: 50%; background: var(--encre); }
+.ok-hx { color: var(--vert); font-weight: 700; }
+.attention-hx { color: var(--accent); font-weight: 700; }
+.fiche-hexacrawl .jauge-valeurs input.max-hx { width: 3.6em; font-size: 1rem; }
+.fiche-hexacrawl .jauge-max.petit-texte { font-size: .85rem; display: inline-flex; align-items: center; gap: 4px; }
+.fiche-hexacrawl .jauges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fiche-hexacrawl .jauge-valeurs { gap: 4px; flex-wrap: wrap; }
+.fiche-hexacrawl .jauge-valeurs input { width: 3.6em; font-size: 1.05rem; padding: 4px 2px; }
+.tirages-hx { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.tirages-hx button { flex: 1 1 140px; }
+.fiche-hexacrawl .bouton-sm-hx { margin: 6px 0; width: 100%; }
+.talents-hx, .objectifs-hx { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.talent-hx { display: grid; grid-template-columns: 4.6em minmax(8em, .6fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center;
+  border-bottom: 1px dotted var(--trait); padding-bottom: 6px; }
+.talent-hx:has(strong) { grid-template-columns: 4.6em auto minmax(0, 1fr); }
+.badge-hx { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; text-align: center; border: 1px solid var(--trait); padding: 1px 4px; }
+.defaut-hx .badge-hx { color: var(--accent); border-color: var(--accent); }
+.effet-hx { color: var(--encre-douce); font-size: .92rem; }
+.objectif-hx { display: grid; grid-template-columns: auto minmax(0, 1fr) 5.2em auto; gap: 8px; align-items: center; }
+.objectif-hx.atteint input:not([type=checkbox]) { text-decoration: line-through; color: var(--encre-douce); }
+.points-hx { display: inline-flex; align-items: center; gap: 3px; }
+.points-hx input { width: 3.2em; text-align: center; }
+.ajout-talent-hx select { flex: 1 1 260px; width: auto; }
+.niveau-jet { font-family: var(--police-titre); font-size: .8rem; color: var(--encre-douce); margin-top: 2px; text-align: right; }
+.niveau-jet.grand { font-size: 1.15rem; color: var(--encre); text-align: center; margin: 8px 0 0; }
+@media (max-width: 760px) {
+  .talent-hx { grid-template-columns: minmax(0, 1fr) auto; }
+  .talent-hx .badge-hx { justify-self: start; }
+  .talent-hx input { grid-column: 1 / -1; }
+  .talent-hx .retirer-ligne { grid-row: 1; grid-column: 2; }
+  .talent-hx:has(strong) { grid-template-columns: auto minmax(0, 1fr); }
+  .talent-hx:has(strong) .effet-hx { grid-column: 1 / -1; }
+  .objectif-hx { grid-template-columns: auto minmax(0, 1fr) auto; border-bottom: 1px dotted var(--trait); padding-bottom: 6px; }
+  .objectif-hx > input { grid-column: 1 / -1; grid-row: 1; }
+  .objectif-hx .points-hx { justify-self: start; }
+}
