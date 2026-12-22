@@ -2,6 +2,7 @@
 import { sb } from "./supabase.js";
 import { etat } from "./state.js";
 import { render, choisirTheme, esc, traduireErreur } from "./ui.js";
+import { SYSTEMES } from "./systemes/index.js";
 
 export function verifier({ data, error }) {
   if (error) throw new Error(traduireErreur(error));
@@ -93,6 +94,7 @@ export function ongletsCampagne(c, actif, gere = false, ficheCourante = null) {
     <h1><a href="#/" class="retour-campagnes" aria-label="Retour à Mes campagnes" title="Mes campagnes">‹</a><span class="titre-campagne">${esc(c.name)}</span></h1>
     <nav class="onglets-campagne" aria-label="Sections de la campagne">
       ${o("campagne", `#/campagne/${esc(c.id)}`, "Campagne")}
+      ${SYSTEMES[c.system_id]?.CARTE ? o("carte", `#/campagne/${esc(c.id)}/carte`, "Carte") : ""}
       ${o("journal", `#/campagne/${esc(c.id)}/journal`, "Journal")}
       ${o("pnj", `#/campagne/${esc(c.id)}/pnj`, "PNJ &amp; lieux")}
       ${o("regles", `#/campagne/${esc(c.id)}/regles`, "Règles")}
