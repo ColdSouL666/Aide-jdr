@@ -7,7 +7,7 @@ import { miseEnForme } from "./mise-en-forme.js";
 
 const cache = new Map(); // systemId -> Promise<[fiches]>
 
-function chargerRegles(systemId) {
+export function chargerRegles(systemId) {
   if (!cache.has(systemId)) {
     cache.set(systemId, sb.from("rules_sheets").select("slug, title, icon, body")
       .eq("system_id", systemId).then(({ data, error }) => {

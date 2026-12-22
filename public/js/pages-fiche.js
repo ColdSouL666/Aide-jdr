@@ -307,6 +307,12 @@ export async function pageFiche(id) {
     estMeneur: monRole === "meneur", estProprietaire: fiche.owner_id === moi.id, moiId: moi.id,
     nomPerso: () => local.name || fiche.name, donnees: () => local.data, armesInv: () => inv.armesInventaire(objets),
     pseudo: (uid) => membres.find((m) => m.user_id === uid)?.profiles?.username,
+    // Tirage de création (V14) : reporte le total sur la fiche, à enregistrer.
+    remplir: peutModifier ? (valeurs) => {
+      for (const [chemin, v] of Object.entries(valeurs)) ecrire(local.data, chemin, v);
+      marquerModifie(); afficherTout();
+      return true;
+    } : null,
   });
 
   etat.nettoyage = () => {

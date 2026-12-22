@@ -94,6 +94,15 @@ export function installerJetsFiche(o) {
     dernierJet = jet;
     const perso = o.nomPerso();
     try {
+      // Tirage de création (ex. PV de départ) : le total est reporté sur la fiche.
+      if (jet.seuil == null && jet.tirage) {
+        const r = await lancer(jet.expr, jet.nom);
+        if (r.erreur) return ouvrirFlottant(`${perso} — ${jet.nom}`, "", `<p class="message erreur">${esc(r.erreur)}</p>`);
+        const valeur = jet.max != null ? Math.min(jet.max, r.data.total) : r.data.total;
+        const reporte = jet.remplir?.length && o.remplir ? o.remplir(Object.fromEntries(jet.remplir.map((p) => [p, valeur]))) : false;
+        return ouvrirFlottant(`${perso} — ${jet.nom}`, jet.explication || jet.expr.toUpperCase(), ligneJet("Total", r.data) +
+          (reporte ? `<p class="niveau">Reporté sur la fiche : <strong>${valeur}</strong>. Pense à enregistrer.</p>` : ""));
+      }
       if (jet.seuil == null && jet.degats) {
         const r = await lancer(jet.degats, `Dégâts — ${jet.nom}`);
         return ouvrirFlottant(`${perso} — ${jet.nom}`, `Dégâts : ${jet.degats.toUpperCase()}`,
@@ -163,13 +172,13 @@ export function installerJetsFiche(o) {
     b.dataset.cle = cle;
     b.setAttribute("role", "dialog");
     b.setAttribute("aria-label", nom);
-    const paliers = v == null ? [] : systeme?.paliersJet?.(v) || [{ libelle: "🎲 Lancer", suffixe: "", seuil: v }];
+    const paliers = v == null ? [] : systeme?.paliersJet?.(v, jet) || [{ libelle: "🎲 Lancer", suffixe: "", seuil: v }];
     b.innerHTML = `<h4>${esc(nom)} <small>(${cle === "EDU" ? "ÉDU" : esc(cle)})</small></h4>
       ${quoi ? `<p>${esc(quoi)}</p>` : ""}${sert ? `<p class="sert">${esc(sert)}</p>` : ""}
       ${systeme?.AIDE_PALIERS ? `<p class="sert">${systeme.AIDE_PALIERS}</p>` : ""}
       ${peutLancer && paliers.length ? `<div class="seuils">${paliers.map((p) =>
-        `<button type="button" data-seuil="${p.seuil}" data-nomjet="${esc(nom + p.suffixe)}"${p.expr ? ` data-expr="${esc(p.expr)}"` : ""}>${p.libelle}<b>${p.seuil}</b></button>`).join("")}</div>` : ""}`;
-    paliersOuverts = { expr: jet?.expr, mode: jet?.mode, apresEchec: jet?.apresEchec };
+        `<button type="button" data-seuil="${p.seuil}" data-nomjet="${esc(nom + p.suffixe)}"${p.expr ? ` data-expr="${esc(p.expr)}"` : ""}>${p.libelle}<b>${esc(p.affiche ?? p.seuil)}</b></button>`).join("")}</div>` : ""}`;
+    paliersOuverts = { expr: jet?.expr, mode: jet?.mode, apresEchec: jet?.apresEchec, apresReussite: jet?.apresReussite };
     document.body.appendChild(b);
     const r = cible.getBoundingClientRect();
     const gauche = Math.min(Math.max(8, r.left + scrollX + r.width / 2 - 30), scrollX + document.documentElement.clientWidth - b.offsetWidth - 8);
@@ -268,7 +277,7 @@ export function installerJetsFiche(o) {
   async function chargerDemandes() {
     if (!peutLancer || estMeneur || !estProprietaire) return;
     const { data, error } = await sb.from("dice_request_targets")
-      .select("request_id, character_id, threshold, answered_at, " +
+      .select("*, " +
         "demande:dice_requests(id, label, expression, threshold_mode, skill_label, results_hidden, is_open, created_at)")
       .eq("campaign_id", campagneId).eq("character_id", ficheId);
     if (error) return;
@@ -287,7 +296,7 @@ export function installerJetsFiche(o) {
       const seuil = d.threshold_mode && t.threshold != null
         ? `, réussite si <strong>${signeSeuil(d.threshold_mode)} ${t.threshold}</strong>${d.skill_label ? ` (${esc(d.skill_label)})` : ""}` : "";
       return `<div class="demande-recue"><p>📨 <strong>Le meneur te demande un jet :</strong> ${esc(d.label || "Jet")} —
-        <strong>${esc(d.expression.toUpperCase())}</strong>${seuil}${d.results_hidden ? " · 🔒 résultat vu par le meneur seul" : ""}</p>
+        <strong>${esc(systeme?.libelleJet?.(t.expression || d.expression) || (t.expression || d.expression).toUpperCase())}</strong>${seuil}${d.results_hidden ? " · 🔒 résultat vu par le meneur seul" : ""}</p>
         <button type="button" class="principal petit" data-repondre="${esc(d.id)}">Lancer maintenant</button></div>`;
     }).join("");
   }

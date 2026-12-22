@@ -32,6 +32,7 @@ export async function pageDes(campagneId, ficheDemandee) {
   const moi = etat.profil;
   const systeme = SYSTEMES[c.system_id];
   const { jetParDefaut, prereglages } = desDuSysteme(systeme);
+  const ecritureJet = (e) => systeme?.libelleJet?.(e) || String(e || "").toUpperCase();
 
   // Personnages : les miens (pour « Depuis ma fiche ») ; tous pour le meneur (demandes).
   const persos = verifier(await sb.from("characters").select("id, name, owner_id, data")
@@ -171,11 +172,11 @@ export async function pageDes(campagneId, ficheDemandee) {
     bloc.innerHTML = `
       <h2>Depuis ma fiche <small>— ${esc(perso.name)}</small></h2>
       <div class="depuis-fiche">${favoris.map((j) =>
-        `<button type="button" data-jet-fiche="${esc(j.cle)}">${esc(j.nom)} <b>${j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : esc(j.expr)}</b></button>`).join("")}</div>
+        `<button type="button" data-jet-fiche="${esc(j.cle)}">${esc(j.nom)} <b>${esc(j.affiche ?? (j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : j.expr))}</b></button>`).join("")}</div>
       <div class="autre-jet-fiche">
         <select id="autre-jet" aria-label="Autre jet de la fiche"><option value="">Autre jet de la fiche…</option>
           ${categories.map((cat) => `<optgroup label="${esc(cat)}">${tous.filter((j) => j.categorie === cat).map((j) =>
-            `<option value="${esc(j.cle)}">${esc(j.nom)} — ${j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : esc(j.expr)}</option>`).join("")}</optgroup>`).join("")}
+            `<option value="${esc(j.cle)}">${esc(j.nom)} — ${esc(j.affiche ?? (j.seuil != null ? (j.mode === "ge" ? `≥ ${j.seuil}` : `${j.seuil} %`) : j.expr))}</option>`).join("")}</optgroup>`).join("")}
         </select>
         <button type="button" class="secondaire petit" id="lancer-autre">Lancer</button>
       </div>`;
@@ -250,7 +251,8 @@ export async function pageDes(campagneId, ficheDemandee) {
   }
 
   function montrerResultat(data, titre) {
-    $("resultat").innerHTML = htmlResultat(data, { titre });
+    const niveau = systeme?.niveauJet?.(data);
+    $("resultat").innerHTML = htmlResultat(data, { titre }) + (niveau ? `<p class="niveau-jet grand">${esc(niveau)}</p>` : "");
     if (innerWidth <= ECRAN_ETROIT) $("resultat").scrollIntoView({ behavior: "smooth", block: "nearest" });
     ajouterJet({
       id: data.id, author_id: moi.id, character_id: data.character_id, character_name: data.character_name,
@@ -300,6 +302,7 @@ export async function pageDes(campagneId, ficheDemandee) {
         <code>${esc(d.expression)}${d.threshold_mode ? ` ${signeSeuil(d.threshold_mode)} ${d.threshold}` : ""}</code></div>
       <div class="bas">${htmlPetitsDes(d)}
         <span class="case-total ${d.success === true ? "ok" : d.success === false ? "ko" : ""}"><span class="tot">${d.total}</span>${htmlVerdict(d.success)}</span></div>
+      ${systeme?.niveauJet?.(d) ? `<div class="niveau-jet">${esc(systeme.niveauJet(d))}</div>` : ""}
       ${peutSupprimer ? `<div class="confirmer">Supprimer ce jet de l'historique ? Il disparaîtra pour toute la table.
         <div class="boutons"><button type="button" class="danger petit" data-oui="${esc(j.id)}">Oui, supprimer</button>
         <button type="button" class="secondaire petit" data-non="${esc(j.id)}">Annuler</button></div></div>` : ""}
@@ -368,7 +371,7 @@ export async function pageDes(campagneId, ficheDemandee) {
   async function chargerMesDemandes() {
     if (!estMembre || estMeneur) return;
     const { data, error } = await sb.from("dice_request_targets")
-      .select("request_id, character_id, character_name, threshold, answered_at, answer_total, answer_success, " +
+      .select("*, " +
         "demande:dice_requests(id, label, expression, threshold_mode, skill_label, results_hidden, is_open, created_at)")
       .eq("campaign_id", c.id).eq("user_id", moi.id);
     if (error) return;
@@ -390,7 +393,7 @@ export async function pageDes(campagneId, ficheDemandee) {
           <strong>${t.answer_total}</strong>${t.answer_success != null ? ` — ${t.answer_success ? "Réussite" : "Échec"}` : ""}</p></div>`;
       }
       return `<div class="demande-recue"><p>📨 <strong>Le meneur te demande un jet${pour} :</strong> ${esc(d.label)} —
-        <strong>${esc(d.expression.toUpperCase())}</strong>${seuil}${d.results_hidden ? " · 🔒 résultat vu par le meneur seul" : ""}</p>
+        <strong>${esc(ecritureJet(t.expression || d.expression))}</strong>${seuil}${d.results_hidden ? " · 🔒 résultat vu par le meneur seul" : ""}</p>
         <button type="button" class="principal petit" data-repondre="${esc(d.id)}" data-perso="${esc(t.character_id)}">Lancer maintenant</button>
         <p class="message" data-msg-demande="${esc(d.id)}" hidden></p></div>`;
     }).join("");
@@ -428,7 +431,7 @@ export async function pageDes(campagneId, ficheDemandee) {
           <label>Jet<input name="jet" value="${esc(jetParDefaut)}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
           <label>Réussite si
             <select name="mode">
-              ${seuilsPossibles.length ? `<option value="fiche">≤ compétence sur la fiche</option>` : ""}
+              ${seuilsPossibles.length ? `<option value="fiche">${esc(systeme?.LIBELLE_DEMANDE || "≤ compétence sur la fiche")}</option>` : ""}
               <option value="le">≤ un nombre fixe</option>
               <option value="ge">≥ un nombre fixe</option>
               <option value="aucun" ${seuilsPossibles.length ? "" : "selected"}>pas de seuil</option>
@@ -436,10 +439,10 @@ export async function pageDes(campagneId, ficheDemandee) {
           </label>
         </div>
         <div class="options-jet" id="detail-seuil">
-          <label data-pour="fiche">Compétence de la fiche
+          <label data-pour="fiche">${esc(systeme?.NOM_SEUIL_DEMANDE || "Compétence de la fiche")}
             <select name="competence"><option value="">— choisir —</option>${categories.map((cat) => `<optgroup label="${esc(cat)}">${
               seuilsPossibles.filter((s) => s.categorie === cat).map((s) => `<option value="${esc(s.cle)}">${esc(s.nom)}</option>`).join("")}</optgroup>`).join("")}
-            </select></label>
+            </select>${systeme?.AIDE_DEMANDE ? `<small>${esc(systeme.AIDE_DEMANDE)}</small>` : ""}</label>
           <label data-pour="fixe">Nombre<input name="nombre" type="number" inputmode="numeric" value="50"></label>
         </div>
         <div class="en-ligne" style="margin:0;align-items:center">
@@ -506,6 +509,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     const mode = f.mode.value;
     let raison = f.raison.value.trim();
     let seuils = {};
+    const desParCible = {};
     let modeBase = null;
     let nomCompetence = null;
     if (mode === "fiche") {
@@ -514,6 +518,18 @@ export async function pageDes(campagneId, ficheDemandee) {
       nomCompetence = seuilsPossibles.find((s) => s.cle === cle)?.nom || null;
       modeBase = "le";
       for (const id of cibles) seuils[id] = systeme.valeurSeuil(persos.find((p) => p.id === id)?.data, cle);
+      // V14 : dés propres à chaque personnage (ex. HexaCrawl : autant de dés que le rang).
+      if (systeme.jetDemande) {
+        for (const id of cibles) {
+          const j = systeme.jetDemande(persos.find((p) => p.id === id)?.data, cle, lu.modif);
+          if (!j) continue;
+          const luCible = lire(j.expr);
+          if (luCible.erreur) continue;
+          desParCible[id] = { groups: pourLaBase(luCible.groupes), modifier: luCible.modif };
+          seuils[id] = j.seuil;
+          modeBase = j.mode || modeBase;
+        }
+      }
       if (!raison) raison = nomCompetence;
     } else if (mode === "le" || mode === "ge") {
       if (f.nombre.value === "") return message(zone, "Indique le nombre à atteindre.");
@@ -526,7 +542,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     const { error } = await sb.rpc("create_dice_request", {
       p_campaign: c.id, p_label: raison, p_groups: pourLaBase(lu.groupes), p_modifier: lu.modif,
       p_threshold_mode: modeBase, p_skill_label: nomCompetence, p_hidden: f.cache.checked,
-      p_targets: cibles.map((id) => ({ character_id: id, threshold: seuils[id] ?? null })),
+      p_targets: cibles.map((id) => ({ character_id: id, threshold: seuils[id] ?? null, ...(desParCible[id] || {}) })),
     });
     bouton.disabled = false;
     if (error) return message(zone, traduireErreur(error));
@@ -589,7 +605,7 @@ export async function pageDes(campagneId, ficheDemandee) {
     }
     if (b.dataset.prereglage) {
       const p = prereglages[+b.dataset.prereglage];
-      return appliquerExpression(p.expr, { raison: p.raison, mode: p.mode || "", seuil: p.mode ? $("seuil").value : "" });
+      return appliquerExpression(p.expr, { raison: p.raison, mode: p.mode || "", seuil: p.mode ? (p.seuil ?? $("seuil").value) : "" });
     }
     if (b.dataset.jetFiche || b.id === "lancer-autre") {
       const cle = b.dataset.jetFiche || $("autre-jet").value;
