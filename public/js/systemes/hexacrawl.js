@@ -582,3 +582,16 @@ Sous-titre : Fermier des collines
 Statut : Vivant
 Visible : non
 Méfiant, il ne parle qu'à ceux qui lui apportent du whisky.`;
+
+// --- Carte hexagonale (V15) ------------------------------------------------
+// Le système a une page Carte (pages-carte.js). Types de cases proposés à la
+// création de la première carte d'une campagne (modifiables ensuite).
+export const CARTE = {
+  terrainsDepart: [
+    { name: "Plaine", cost: 1, color: "#c9b77a" }, { name: "Route", cost: 1, color: "#a98a5a" },
+    { name: "Forêt", cost: 2, color: "#4f6b3a" }, { name: "Collines", cost: 2, color: "#9c8452" },
+    { name: "Marais", cost: 3, color: "#5d6f4e" }, { name: "Montagne", cost: 3, color: "#7d756b" },
+    { name: "Village", cost: 1, color: "#d9c79c" }, { name: "Plage", cost: 1, color: "#e3d1a0" },
+    { name: "Rivière", cost: null, color: "#5f8fa8" }, { name: "Océan", cost: null, color: "#2c5f7c" },
+  ],
+};

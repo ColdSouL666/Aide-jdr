@@ -134,7 +134,7 @@ export async function pageFiche(id) {
   function afficherTout() {
     const y = window.scrollY;
     render(`
-    ${avecOnglets ? ongletsCampagne({ id: fiche.campaign_id, name: fiche.campaigns?.name || "Campagne" }, "fiche", peutGerer, id) : ""}
+    ${avecOnglets ? ongletsCampagne({ id: fiche.campaign_id, name: fiche.campaigns?.name || "Campagne", system_id: fiche.system_id }, "fiche", peutGerer, id) : ""}
     <article class="carte dossier-fiche ${local.status === "archive" ? "est-archive" : ""}">
       ${entete()}
       <div id="rappels" class="rappels" aria-live="polite"></div>
